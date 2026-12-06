@@ -1,0 +1,12 @@
+# Rendered clips & sample media
+ASCII Clips/
+*.mp4
+*.gif
+*.mov
+*.webm
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
