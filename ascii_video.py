@@ -34,11 +34,11 @@ QUALITY_PRESETS = {
     "2160p": (3840, 2160, 2160, 3840, 2.0),
 }
 DETAIL_PRESETS = {
-    "large": (10, 18, 17),
-    "normal": (8, 14, 13),
-    "high": (6, 10, 10),
-    "fine": (5, 9, 9),
-    "ultra": (4, 7, 7),
+    "xl": (14, 24, 20),
+    "large": (12, 20, 17),
+    "normal": (10, 18, 15),
+    "high": (8, 14, 13),
+    "fine": (6, 10, 10),
 }
 STYLE_TINTS = {
     "color": None,
@@ -114,10 +114,10 @@ def render(img, W, H, G, tint=None):
     idx = np.clip((lum ** 0.8 * (len(CHARS) - 1)).astype(int), 0, len(CHARS) - 1)
     mask = G[idx].transpose(0, 2, 1, 3).reshape(rows * ch, cols * cw)
     if tint is not None:
-        cell_rgb = np.clip(gray[..., None] * 1.45, 0, 255) * np.array(tint, np.float32)
+        cell_rgb = np.clip(gray[..., None] * 1.65, 0, 255) * np.array(tint, np.float32)
     else:
-        sat = np.clip(gray[..., None] + (a - gray[..., None]) * 1.45, 0, 255)
-        cell_rgb = np.clip(sat * 1.35, 0, 255)
+        sat = np.clip(gray[..., None] + (a - gray[..., None]) * 1.75, 0, 255)
+        cell_rgb = np.clip(sat * 1.50, 0, 255)
     color = np.repeat(np.repeat(cell_rgb, ch, 0), cw, 1)
     out = np.zeros((H, W, 3), np.uint8)
     out[: rows * ch, : cols * cw] = (color * mask[..., None]).astype(np.uint8)
@@ -391,9 +391,9 @@ def probe_frame_count(ffmpeg_path, src_path, target_fps):
 def detect_encoder(ffmpeg_path, out_w, out_h):
     """Pick the fastest working H.264 encoder for out_w x out_h."""
     candidates = [
-        ("h264_qsv", ["-c:v", "h264_qsv", "-global_quality", "12", "-look_ahead", "0"]),
-        ("h264_mf", ["-c:v", "h264_mf", "-q:v", "92"]),
-        ("libx264", ["-c:v", "libx264", "-preset", "fast", "-crf", "14"]),
+        ("h264_qsv", ["-c:v", "h264_qsv", "-global_quality", "8", "-look_ahead", "0"]),
+        ("h264_mf", ["-c:v", "h264_mf", "-q:v", "95"]),
+        ("libx264", ["-c:v", "libx264", "-preset", "fast", "-crf", "11"]),
     ]
     for name, flags in candidates:
         res = subprocess.run(
@@ -406,7 +406,7 @@ def detect_encoder(ffmpeg_path, out_w, out_h):
         )
         if res.returncode == 0:
             return name, flags
-    return "libx264", ["-c:v", "libx264", "-preset", "fast", "-crf", "14"]
+    return "libx264", ["-c:v", "libx264", "-preset", "fast", "-crf", "11"]
 
 
 def read_ppm_frame(stream):
@@ -436,7 +436,7 @@ def main():
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--font", help="path to a monospace .ttf font (optional)")
     ap.add_argument("--quality", choices=list(QUALITY_PRESETS), default="1080p")
-    ap.add_argument("--detail", choices=list(DETAIL_PRESETS), default="normal")
+    ap.add_argument("--detail", choices=list(DETAIL_PRESETS), default="large")
     ap.add_argument("--style", choices=list(STYLE_TINTS), default="color")
     args = ap.parse_args()
 

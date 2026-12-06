@@ -117,17 +117,16 @@ def process(choice, extra=None):
     # Ask for ASCII character size preset
     print("----------------------------------------")
     print("Select ASCII Size (coded look vs detail):")
-    print("1) Bold Code    (10x18 - extra large terminal code)")
-    print("2) Classic Code (8x14  - unmistakable coded look) [recommended]")
-    print("3) Crisp        (6x10  - medium ASCII + sharper detail)")
-    print("4) Fine         (5x9   - high detail, small ASCII)")
-    print("5) Ultra        (4x7   - very fine detail, tiny ASCII)")
+    print("1) Extra Bold (14x24 - giant unmistakable code)")
+    print("2) Bold Code  (12x20 - crisp coded look + spacing) [recommended]")
+    print("3) Classic    (10x18 - medium-large coded letters)")
+    print("4) Dense      (8x14  - smaller ASCII letters)")
+    print("5) Fine       (6x10  - high detail, small letters)")
     d_map = {
-        "1": "large", "2": "normal", "3": "high", "4": "fine", "5": "ultra",
-        "large": "large", "bold": "large",
+        "1": "xl", "2": "large", "3": "normal", "4": "high", "5": "fine",
+        "xl": "xl", "large": "large", "bold": "large",
         "normal": "normal", "classic": "normal",
-        "high": "high", "crisp": "high",
-        "fine": "fine", "ultra": "ultra",
+        "high": "high", "dense": "high", "fine": "fine",
     }
     while True:
         d_choice = (ask("Select option (1-5, default 2): ") or "2").lower()

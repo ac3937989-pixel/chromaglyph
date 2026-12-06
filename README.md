@@ -198,7 +198,7 @@ Follow the prompts:
 1. Pick a framing mode (`1` Stack, `2` Fit, `3` Blur, `4` Crop, `5` Custom).
 2. Paste a local file path (e.g. `myvideo.mp4`) **or** a video/Pinterest link.
 3. Choose a resolution (`1` 1080p, `2` 1440p, `3` 2160p / 4K).
-4. Choose ASCII size (`1` Bold `10x18`, `2` Classic `8x14` [recommended], `3` Crisp `6x10`, `4` Fine `5x9`, `5` Ultra `4x7`).
+4. Choose ASCII size (`1` Extra Bold `14x24`, `2` Bold Code `12x20` [recommended], `3` Classic `10x18`, `4` Dense `8x14`, `5` Fine `6x10`).
 5. Choose Code style (`1` Colored Code, `2` Matrix Green, `3` Cyber Cyan, `4` Retro Amber, `5` White Terminal).
 
 #### Option B — Windows Batch Menu
@@ -211,8 +211,8 @@ python ascii_video.py INPUT OUTPUT [--tall] [--tall-mode MODE] [--quality PRESET
 
 Examples:
 ```bash
-# Vertical Fit mode in 1080p with Classic 8x14 coded look, saved into "ASCII Clips/"
-python ascii_video.py input.mp4 "ASCII Clips" --tall --tall-mode fit --quality 1080p --detail normal
+# Vertical Fit mode in 1080p with Bold 12x20 coded look, saved into "ASCII Clips/"
+python ascii_video.py input.mp4 "ASCII Clips" --tall --tall-mode fit --quality 1080p --detail large
 
 # Matrix Green terminal code style in 4K Stack mode
 python ascii_video.py "https://pin.it/example" "ASCII Clips" --tall --tall-mode stack --quality 2160p --style matrix
