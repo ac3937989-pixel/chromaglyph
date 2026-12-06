@@ -101,10 +101,12 @@ def render(img, W, H, G):
     if cols == 0 or rows == 0:
         raise ValueError(f"target size {W}x{H} is smaller than one character cell ({cw}x{ch})")
     a = np.asarray(img.convert("RGB").resize((cols, rows), Image.LANCZOS)).astype(np.float32)
-    lum = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255
+    gray = 0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]
+    lum = gray / 255
     idx = np.clip((lum ** 0.8 * (len(CHARS) - 1)).astype(int), 0, len(CHARS) - 1)
     mask = G[idx].transpose(0, 2, 1, 3).reshape(rows * ch, cols * cw)
-    color = np.repeat(np.repeat(np.clip(a * 1.25, 0, 255), ch, 0), cw, 1)  # keep source colors
+    sat = np.clip(gray[..., None] + (a - gray[..., None]) * 1.45, 0, 255)
+    color = np.repeat(np.repeat(np.clip(sat * 1.35, 0, 255), ch, 0), cw, 1)  # vibrant colors
     out = np.zeros((H, W, 3), np.uint8)
     out[: rows * ch, : cols * cw] = (color * mask[..., None]).astype(np.uint8)
     return out
@@ -377,9 +379,9 @@ def probe_frame_count(ffmpeg_path, src_path, target_fps):
 def detect_encoder(ffmpeg_path, out_w, out_h):
     """Pick the fastest working H.264 encoder for out_w x out_h."""
     candidates = [
-        ("h264_qsv", ["-c:v", "h264_qsv", "-global_quality", "18", "-look_ahead", "0"]),
-        ("h264_mf", ["-c:v", "h264_mf", "-q:v", "75"]),
-        ("libx264", ["-c:v", "libx264", "-preset", "fast", "-crf", "18"]),
+        ("h264_qsv", ["-c:v", "h264_qsv", "-global_quality", "12", "-look_ahead", "0"]),
+        ("h264_mf", ["-c:v", "h264_mf", "-q:v", "92"]),
+        ("libx264", ["-c:v", "libx264", "-preset", "fast", "-crf", "14"]),
     ]
     for name, flags in candidates:
         res = subprocess.run(
@@ -392,7 +394,7 @@ def detect_encoder(ffmpeg_path, out_w, out_h):
         )
         if res.returncode == 0:
             return name, flags
-    return "libx264", ["-c:v", "libx264", "-preset", "fast", "-crf", "18"]
+    return "libx264", ["-c:v", "libx264", "-preset", "fast", "-crf", "14"]
 
 
 def read_ppm_frame(stream):
