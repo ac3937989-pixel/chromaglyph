@@ -34,7 +34,67 @@ Turn local videos, GIFs, and web/Pinterest links into high-detail colored ASCII-
 
 ---
 
-## Step-by-Step Setup Guide
+## Quick Copy & Paste Setup
+
+Use the copy button on the top-right of each block to set everything up in seconds.
+
+### Windows (PowerShell)
+
+**1. Install Python, FFmpeg, and Git** *(skip any you already have, then open a new PowerShell window)*:
+```powershell
+winget install --id Python.Python.3.13 -e --accept-source-agreements --accept-package-agreements
+winget install --id Gyan.FFmpeg -e --accept-source-agreements --accept-package-agreements
+winget install --id Git.Git -e --accept-source-agreements --accept-package-agreements
+```
+
+**2. Download, install dependencies, and launch** *(paste in the new PowerShell window)*:
+```powershell
+git clone https://github.com/ac3937989-pixel/chromaglyph.git
+cd chromaglyph
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe run_menu.py
+```
+
+**Run again later:**
+```powershell
+cd chromaglyph
+.\.venv\Scripts\python.exe run_menu.py
+```
+
+### macOS (Terminal)
+
+```bash
+brew install python ffmpeg git
+git clone https://github.com/ac3937989-pixel/chromaglyph.git && cd chromaglyph
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python run_menu.py
+```
+
+**Run again later:**
+```bash
+cd chromaglyph && source .venv/bin/activate && python run_menu.py
+```
+
+### Linux — Ubuntu / Debian (Terminal)
+
+```bash
+sudo apt update && sudo apt install -y python3 python3-pip python3-venv ffmpeg fonts-dejavu-core git
+git clone https://github.com/ac3937989-pixel/chromaglyph.git && cd chromaglyph
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python run_menu.py
+```
+
+**Run again later:**
+```bash
+cd chromaglyph && source .venv/bin/activate && python run_menu.py
+```
+
+---
+
+## Step-by-Step Setup Guide (Detailed)
 
 ### Step 1: Install Python (3.10 or newer)
 
@@ -108,10 +168,9 @@ Creating a virtual environment (`.venv`) keeps packages isolated from the rest o
 - **Windows (PowerShell)**:
   ```powershell
   python -m venv .venv
-  .\.venv\Scripts\Activate.ps1
-  pip install -r requirements.txt
+  .\.venv\Scripts\python.exe -m pip install -r requirements.txt
   ```
-  *(If PowerShell blocks `Activate.ps1`, use Command Prompt with `.\.venv\Scripts\activate.bat`, or install globally with `pip install -r requirements.txt`.)*
+  *(Using `.\.venv\Scripts\python.exe` avoids PowerShell execution-policy errors. Or in Command Prompt run `.\.venv\Scripts\activate.bat` then `pip install -r requirements.txt`.)*
 - **macOS / Linux**:
   ```bash
   python3 -m venv .venv
