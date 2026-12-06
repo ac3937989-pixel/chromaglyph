@@ -14,11 +14,11 @@ Turn local videos, GIFs, and web/Pinterest links into high-detail colored ASCII-
   - Widescreen (`16:9`) default when `--tall` is omitted
 - **Resolution presets (`--quality`)**: `1080p`, `1440p`, `2160p` (4K).
 - **ASCII size presets (`--detail`)** *(scales cleanly with `--quality` so 4K stays bold & sharp instead of shrinking characters)*:
-  - `large` (`10x18` base — extra-bold terminal code)
-  - `normal` (`8x14` base, default — classic unmistakable coded look)
-  - `high` (`6x10` base — medium ASCII + sharper detail)
-  - `fine` (`5x9` base — high detail, smaller ASCII)
-  - `ultra` (`4x7` base — very fine detail, tiny ASCII)
+  - `xl` (`14x24` base — giant unmistakable code)
+  - `large` (`12x20` base, default — bold coded look with crisp spacing)
+  - `normal` (`10x18` base — medium-large coded letters)
+  - `high` (`8x14` base — smaller ASCII letters)
+  - `fine` (`6x10` base — high detail, small letters)
 - **Code style presets (`--style`)**: `color` (vibrant source colors, default), `matrix` (glowing green terminal code), `cyan`, `amber`, `mono`.
 - **Fast streaming pipeline**: Pipes decoded frames directly between `ffmpeg` and Python (`numpy`/`Pillow`) without temporary PNG disk I/O, and auto-detects `h264_qsv` (Intel QuickSync) or `h264_mf` before falling back to `libx264`.
 
