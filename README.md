@@ -11,6 +11,7 @@ Turn local videos, GIFs, and web/Pinterest links into high-detail colored ASCII-
   - `blur` — full picture centered over a darkened blurred background
   - `crop` — 9:16 vertical crop with optional `--crop-x` offset
   - Widescreen (`16:9`) default when `--tall` is omitted
+- **Cinematic Dream Glow & Fluid Glossy Sheen (enabled on all resolutions)**: Soft Pro-Mist halation bloom around bright ASCII characters plus a smooth fluid liquid-light sweep across the code so even `1080p` / `reels` clips look rich and 4K-cinematic (disable via `--no-glow` on CLI).
 - **Auto Color Grading (enabled on all export options)**: Adaptive white balance, percentile contrast stretch, filmic S-curve, and smart vibrance (protects saturated highlights while lifting muted tones; disable via `--no-autograde` on CLI).
 - **Resolution / Export presets (`--quality`)**:
   - `reels` (`1080x1920`, default — Instagram Reels optimized: `High@L4.1`, `BT.709` color space, AAC 192k, `+faststart`, sharp edges capped ~10–12 Mbps so 24s clips stay ~20–35 MB instead of getting crushed by IG)

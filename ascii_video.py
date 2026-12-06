@@ -17,11 +17,11 @@ Example:
 
 Needs: ffmpeg, and `pip install numpy pillow yt-dlp`.
 """
-import argparse, glob, html, importlib.util, json, os, re, shutil, subprocess, sys, tempfile, urllib.request
+import argparse, glob, html, importlib.util, json, math, os, re, shutil, subprocess, sys, tempfile, urllib.request
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 CHARS = " .'`^,:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"
 CW, CH = 8, 14  # default character cell size in output pixels
@@ -129,7 +129,20 @@ def auto_grade_frame(a):
     return graded
 
 
-def render(img, W, H, G, tint=None, autograde=True):
+BLOOM_LUT = [max(0, min(255, int((v - 40) * 1.05))) for v in range(256)] * 3
+
+
+def dream_glow(frame):
+    """Add soft cinematic Pro-Mist halation bloom around bright ASCII glyphs."""
+    h, w, _ = frame.shape
+    bw, bh = max(1, w // 6), max(1, h // 6)
+    base_im = Image.fromarray(frame)
+    hi = base_im.resize((bw, bh), Image.BILINEAR).point(BLOOM_LUT)
+    glow = hi.filter(ImageFilter.GaussianBlur(5.5)).resize((w, h), Image.BILINEAR)
+    return np.asarray(ImageChops.screen(base_im, glow))
+
+
+def render(img, W, H, G, tint=None, autograde=True, t=None):
     """Draw a PIL frame as colored (or tinted terminal) ASCII and return it as a numpy array."""
     _, ch, cw = G.shape
     cols, rows = W // cw, H // ch
@@ -150,13 +163,19 @@ def render(img, W, H, G, tint=None, autograde=True):
     else:
         sat = np.clip(gray[..., None] + (a - gray[..., None]) * 1.75, 0, 255)
         cell_rgb = np.clip(sat * 1.50, 0, 255)
+    if t is not None:
+        yy, xx = np.mgrid[0:rows, 0:cols].astype(np.float32)
+        coord = (xx / max(1, cols)) * 0.85 + (yy / max(1, rows)) * 0.55
+        wave = np.power(0.5 + 0.5 * np.cos((coord - t * 0.35) * math.pi * 2.0), 5.0)[..., None]
+        lit = np.clip(lum, 0.0, 1.0)[..., None]
+        cell_rgb = np.clip(cell_rgb * (1.0 + wave * 0.34) + wave * lit * 34.0, 0, 255)
     color = np.repeat(np.repeat(cell_rgb, ch, 0), cw, 1)
     out = np.zeros((H, W, 3), np.uint8)
     out[: rows * ch, : cols * cw] = (color * mask[..., None]).astype(np.uint8)
     return out
 
 
-def compose_tall(src, mode, G, tall_w=TALL_W, tall_h=TALL_H, tint=None, autograde=True):
+def compose_tall(src, mode, G, tall_w=TALL_W, tall_h=TALL_H, tint=None, autograde=True, t=None):
     """Render and place ASCII views of src inside the vertical canvas."""
     _, ch, cw = G.shape
     if mode == "blur":
@@ -175,7 +194,7 @@ def compose_tall(src, mode, G, tall_w=TALL_W, tall_h=TALL_H, tint=None, autograd
     fit_scale = min(tall_w / src.width, tall_h / src.height)
     fit_w = max(cw, round(src.width * fit_scale))
     fit_h = max(ch, round(src.height * fit_scale))
-    fg = render(src, fit_w, fit_h, G, tint, autograde)
+    fg = render(src, fit_w, fit_h, G, tint, autograde, t)
     canvas.paste(Image.fromarray(fg), ((tall_w - fit_w) // 2, (tall_h - fit_h) // 2))
     return np.asarray(canvas)
 
@@ -466,8 +485,10 @@ def main():
     ap.add_argument("--detail", choices=list(DETAIL_PRESETS), default="large")
     ap.add_argument("--style", choices=list(STYLE_TINTS), default="color")
     ap.add_argument("--no-autograde", action="store_true", help="disable auto color grading")
+    ap.add_argument("--no-glow", action="store_true", help="disable dream glow & glossy shine animation")
     args = ap.parse_args()
     autograde = not args.no_autograde
+    glow = not args.no_glow
 
     wide_w, wide_h, tall_w, tall_h, q_scale = QUALITY_PRESETS[args.quality]
     base_cw, base_ch, base_fsz = DETAIL_PRESETS[args.detail]
@@ -503,8 +524,9 @@ def main():
         enc_name, enc_flags = detect_encoder(ffmpeg, W, H, args.quality)
         est_label = f"~{total} frames, " if total else ""
         grade_tag = ", auto-graded" if autograde else ""
+        glow_tag = ", dream-glow" if glow else ""
         print(
-            f"Generating ASCII art & encoding ({est_label}{enc_name}, {args.quality}, {args.detail} {cw}x{ch}, {args.style}{grade_tag})...",
+            f"Generating ASCII art & encoding ({est_label}{enc_name}, {args.quality}, {args.detail} {cw}x{ch}, {args.style}{grade_tag}{glow_tag})...",
             flush=True,
         )
 
@@ -533,12 +555,16 @@ def main():
             bufsize=10**7,
         )
 
-        def render_one(src):
+        def render_one(src, idx):
+            t = (idx / args.fps) if glow else None
             if args.tall and args.tall_mode != "crop":
-                return compose_tall(src, args.tall_mode, G, tall_w, tall_h, tint, autograde)
-            return render(src, W, H, G, tint, autograde)
+                frame = compose_tall(src, args.tall_mode, G, tall_w, tall_h, tint, autograde, t)
+            else:
+                frame = render(src, W, H, G, tint, autograde, t)
+            return dream_glow(frame) if glow else frame
 
         count = 0
+        submit_idx = 0
 
         def write_progress(fut):
             nonlocal count
@@ -560,7 +586,8 @@ def main():
                     src = read_ppm_frame(dec.stdout)
                     if src is None:
                         break
-                    in_flight.append(pool.submit(render_one, src))
+                    in_flight.append(pool.submit(render_one, src, submit_idx))
+                    submit_idx += 1
                     if len(in_flight) >= workers * 2:
                         write_progress(in_flight.popleft())
                 while in_flight:
