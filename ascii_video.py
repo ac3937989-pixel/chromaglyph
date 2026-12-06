@@ -36,6 +36,7 @@ QUALITY_PRESETS = {
 DETAIL_PRESETS = {
     "normal": (8, 14, 13),
     "high": (6, 10, 10),
+    "fine": (5, 9, 9),
     "ultra": (4, 7, 7),
     "micro": (3, 5, 5),
 }
@@ -424,7 +425,7 @@ def main():
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--font", help="path to a monospace .ttf font (optional)")
     ap.add_argument("--quality", choices=list(QUALITY_PRESETS), default="1080p")
-    ap.add_argument("--detail", choices=list(DETAIL_PRESETS), default="micro")
+    ap.add_argument("--detail", choices=list(DETAIL_PRESETS), default="high")
     args = ap.parse_args()
 
     wide_w, wide_h, tall_w, tall_h = QUALITY_PRESETS[args.quality]

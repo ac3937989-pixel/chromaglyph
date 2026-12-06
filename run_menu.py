@@ -116,21 +116,24 @@ def process(choice, extra=None):
 
     # Ask for detail / pixel density preset
     print("----------------------------------------")
-    print("Select Detail (ASCII pixel density):")
-    print("1) Classic (8x14 - big bold characters)")
-    print("2) High    (6x10 - 2x detail)")
-    print("3) Ultra   (4x7  - 4x detail)")
-    print("4) Micro   (3x5  - 7.5x detail, smallest details)")
+    print("Select Detail (ASCII character size):")
+    print("1) Classic (8x14 - large ASCII letters)")
+    print("2) Crisp   (6x10 - clear ASCII look + sharp detail) [recommended]")
+    print("3) Fine    (5x9  - higher detail, smaller ASCII)")
+    print("4) Ultra   (4x7  - very fine detail, tiny ASCII)")
+    print("5) Micro   (3x5  - pixel-like density, letters barely visible)")
     d_map = {
-        "1": "normal", "2": "high", "3": "ultra", "4": "micro",
-        "normal": "normal", "classic": "normal", "high": "high", "ultra": "ultra", "micro": "micro",
+        "1": "normal", "2": "high", "3": "fine", "4": "ultra", "5": "micro",
+        "normal": "normal", "classic": "normal",
+        "high": "high", "crisp": "high",
+        "fine": "fine", "ultra": "ultra", "micro": "micro",
     }
     while True:
-        d_choice = (ask("Select option (1-4, default 4): ") or "4").lower()
+        d_choice = (ask("Select option (1-5, default 2): ") or "2").lower()
         if d_choice in d_map:
             d = d_map[d_choice]
             break
-        print("Invalid choice. Enter 1, 2, 3, or 4.")
+        print("Invalid choice. Enter 1, 2, 3, 4, or 5.")
 
     mode_names = {"1": "stack", "2": "fit", "3": "blur", "4": "crop", "5": "custom"}
     if choice in {"1", "2", "3", "4"}:

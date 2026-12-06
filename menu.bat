@@ -84,19 +84,21 @@ set "qual=1080p"
 if "%res%"=="2" set "qual=1440p"
 if "%res%"=="3" set "qual=2160p"
 echo ------------------------------
-echo   Select Detail (pixel density)
+echo   Select Detail (ASCII size)
 echo ------------------------------
-echo 1) Classic (8x14 - big characters)
-echo 2) High    (6x10 - 2x detail)
-echo 3) Ultra   (4x7  - 4x detail)
-echo 4) Micro   (3x5  - 7.5x detail)
+echo 1) Classic (8x14 - large ASCII)
+echo 2) Crisp   (6x10 - clear ASCII + detail)
+echo 3) Fine    (5x9  - high detail ASCII)
+echo 4) Ultra   (4x7  - tiny ASCII)
+echo 5) Micro   (3x5  - pixel-like)
 echo ------------------------------
-set "det=4"
-set /p "det=Select option (1-4, default 4): "
-set "detail=micro"
+set "det=2"
+set /p "det=Select option (1-5, default 2): "
+set "detail=high"
 if "%det%"=="1" set "detail=normal"
-if "%det%"=="2" set "detail=high"
-if "%det%"=="3" set "detail=ultra"
+if "%det%"=="3" set "detail=fine"
+if "%det%"=="4" set "detail=ultra"
+if "%det%"=="5" set "detail=micro"
 set "outdir=%~dp0ASCII Clips"
 if not exist "%outdir%" mkdir "%outdir%"
 python "%~dp0ascii_video.py" "%vid%" "%outdir%" --quality %qual% --detail %detail% %flags%

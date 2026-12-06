@@ -13,11 +13,12 @@ Turn local videos, GIFs, and web/Pinterest links into high-detail colored ASCII-
   - `crop` — 9:16 vertical crop with optional `--crop-x` offset
   - Widescreen (`16:9`) default when `--tall` is omitted
 - **Resolution presets (`--quality`)**: `1080p`, `1440p`, `2160p` (4K).
-- **Detail / pixel density presets (`--detail`)**:
-  - `normal` (`8x14` cells)
-  - `high` (`6x10` cells)
-  - `ultra` (`4x7` cells)
-  - `micro` (`3x5` cells, default — preserves fine details)
+- **Detail / character size presets (`--detail`)**:
+  - `normal` (`8x14` cells — large classic ASCII letters)
+  - `high` (`6x10` cells, default — clear ASCII characters + 2× detail; looks ultra-sharp at `4K` / `2160p`)
+  - `fine` (`5x9` cells — higher detail, readable ASCII)
+  - `ultra` (`4x7` cells — very fine detail, tiny ASCII)
+  - `micro` (`3x5` cells — pixel-like density)
 - **Fast streaming pipeline**: Pipes decoded frames directly between `ffmpeg` and Python (`numpy`/`Pillow`) without temporary PNG disk I/O, and auto-detects `h264_qsv` (Intel QuickSync) or `h264_mf` before falling back to `libx264`.
 
 ---
@@ -196,7 +197,7 @@ Follow the prompts:
 1. Pick a framing mode (`1` Stack, `2` Fit, `3` Blur, `4` Crop, `5` Custom).
 2. Paste a local file path (e.g. `myvideo.mp4`) **or** a video/Pinterest link.
 3. Choose a resolution (`1` 1080p, `2` 1440p, `3` 2160p / 4K).
-4. Choose ASCII detail density (`1` Classic `8x14` → `4` Micro `3x5` for finest detail).
+4. Choose ASCII detail density (`1` Classic `8x14`, `2` Crisp `6x10` [recommended], `3` Fine `5x9`, `4` Ultra `4x7`, `5` Micro `3x5`).
 
 #### Option B — Windows Batch Menu
 Double-click `menu.bat` (if using `.venv`, activate `.venv` in a terminal first and run `menu.bat` from there, or install `requirements.txt` globally).
@@ -208,8 +209,8 @@ python ascii_video.py INPUT OUTPUT [--tall] [--tall-mode MODE] [--quality PRESET
 
 Examples:
 ```bash
-# Vertical Fit mode in 1080p with micro detail, saved into "ASCII Clips/"
-python ascii_video.py input.mp4 "ASCII Clips" --tall --tall-mode fit --quality 1080p --detail micro
+# Vertical Fit mode in 1080p with Crisp 6x10 ASCII characters, saved into "ASCII Clips/"
+python ascii_video.py input.mp4 "ASCII Clips" --tall --tall-mode fit --quality 1080p --detail high
 
 # Pinterest / video URL in Stack mode at 4K
 python ascii_video.py "https://pin.it/example" "ASCII Clips" --tall --tall-mode stack --quality 2160p
