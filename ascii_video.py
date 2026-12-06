@@ -19,6 +19,8 @@ Example:
 Needs: ffmpeg, and `pip install numpy pillow yt-dlp`.
 """
 import argparse, glob, html, importlib.util, json, os, re, shutil, subprocess, sys, tempfile, urllib.request
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -474,25 +476,38 @@ def main():
             bufsize=10**7,
         )
 
+        def render_one(src):
+            if args.tall and args.tall_mode != "crop":
+                return compose_tall(src, args.tall_mode, G, tall_w, tall_h)
+            return render(src, W, H, G)
+
         count = 0
+
+        def write_progress(fut):
+            nonlocal count
+            enc.stdin.write(fut.result().tobytes())
+            count += 1
+            if total:
+                pct = min(100, count * 100 // total)
+                filled = min(24, count * 24 // total)
+                bar = "#" * filled + "-" * (24 - filled)
+                print(f"\r      [{bar}] {pct:3d}% ({count}/{total})", end="", flush=True)
+            else:
+                print(f"\r      Rendered {count} frames...", end="", flush=True)
+
+        workers = min(4, os.cpu_count() or 2)
+        in_flight = deque()
         try:
-            while True:
-                src = read_ppm_frame(dec.stdout)
-                if src is None:
-                    break
-                if args.tall and args.tall_mode != "crop":
-                    frame = compose_tall(src, args.tall_mode, G, tall_w, tall_h)
-                else:
-                    frame = render(src, W, H, G)
-                enc.stdin.write(frame.tobytes())
-                count += 1
-                if total:
-                    pct = min(100, count * 100 // total)
-                    filled = min(24, count * 24 // total)
-                    bar = "#" * filled + "-" * (24 - filled)
-                    print(f"\r      [{bar}] {pct:3d}% ({count}/{total})", end="", flush=True)
-                else:
-                    print(f"\r      Rendered {count} frames...", end="", flush=True)
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                while True:
+                    src = read_ppm_frame(dec.stdout)
+                    if src is None:
+                        break
+                    in_flight.append(pool.submit(render_one, src))
+                    if len(in_flight) >= workers * 2:
+                        write_progress(in_flight.popleft())
+                while in_flight:
+                    write_progress(in_flight.popleft())
         finally:
             if dec.stdout:
                 dec.stdout.close()
