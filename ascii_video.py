@@ -46,6 +46,8 @@ STYLE_TINTS = {
     "cyan": (0.15, 0.90, 1.0),
     "amber": (1.0, 0.72, 0.15),
     "mono": (0.95, 0.95, 0.95),
+    "teal_orange": ((0.06, 0.72, 0.80), (1.0, 0.56, 0.16)),
+    "ice_violet": ((0.55, 0.18, 0.95), (0.45, 0.92, 1.0)),
 }
 
 
@@ -89,7 +91,7 @@ def load_font(path=None, size=13):
         return ImageFont.load_default()
 
 
-def glyphs(font_path=None, cw=CW, ch=CH, font_size=13):
+def glyphs(font_path=None, cw=CW, ch=CH, font_size=13, scanlines=True):
     font = load_font(font_path, size=font_size)
     g = np.zeros((len(CHARS), ch, cw), np.float32)
     for i, c in enumerate(CHARS):
@@ -99,6 +101,8 @@ def glyphs(font_path=None, cw=CW, ch=CH, font_size=13):
     peak = g.max()
     if peak > 0:
         g /= peak
+    if scanlines and ch >= 6:
+        g[:, 1::2, :] *= 0.90  # subtle CRT micro-scanline texture
     return g
 
 
@@ -129,20 +133,46 @@ def auto_grade_frame(a):
     return graded
 
 
-BLOOM_LUT = [max(0, min(255, int((v - 40) * 1.05))) for v in range(256)] * 3
-
-
-def dream_glow(frame):
+def dream_glow(frame, pulse=0.0):
     """Add soft cinematic Pro-Mist halation bloom around bright ASCII glyphs."""
     h, w, _ = frame.shape
     bw, bh = max(1, w // 6), max(1, h // 6)
+    gain = 0.92 + 0.38 * pulse
+    lut = [max(0, min(255, int((v - 40) * gain))) for v in range(256)] * 3
     base_im = Image.fromarray(frame)
-    hi = base_im.resize((bw, bh), Image.BILINEAR).point(BLOOM_LUT)
+    hi = base_im.resize((bw, bh), Image.BILINEAR).point(lut)
     glow = hi.filter(ImageFilter.GaussianBlur(5.5)).resize((w, h), Image.BILINEAR)
     return np.asarray(ImageChops.screen(base_im, glow))
 
 
-def render(img, W, H, G, tint=None, autograde=True, t=None):
+def extract_audio_energy(ffmpeg_path, src_path, fps):
+    """Return normalized [0..1] smoothed per-frame audio beat envelope, or [] if silent/no audio."""
+    res = subprocess.run(
+        [ffmpeg_path, "-v", "error", "-i", src_path, "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
+        capture_output=True,
+    )
+    if res.returncode != 0 or len(res.stdout) < 16:
+        return []
+    samples = np.frombuffer(res.stdout, dtype=np.int16).astype(np.float32) / 32768.0
+    spf = max(1, round(8000 / fps))
+    n = len(samples) // spf
+    if n == 0:
+        return []
+    rms = np.sqrt((samples[: n * spf].reshape(n, spf) ** 2).mean(axis=1))
+    ref = float(np.percentile(rms, 95))
+    if ref <= 1e-4:
+        return []
+    norm = np.clip(rms / ref, 0.0, 1.0)
+    env = np.empty(n, dtype=np.float32)
+    cur = 0.0
+    for i, val in enumerate(norm):
+        rate = 0.45 if val > cur else 0.20
+        cur += (float(val) - cur) * rate
+        env[i] = cur
+    return env.tolist()
+
+
+def render(img, W, H, G, tint=None, autograde=True, t=None, pulse=0.0):
     """Draw a PIL frame as colored (or tinted terminal) ASCII and return it as a numpy array."""
     _, ch, cw = G.shape
     cols, rows = W // cw, H // ch
@@ -153,29 +183,52 @@ def render(img, W, H, G, tint=None, autograde=True, t=None):
         a = auto_grade_frame(a)
     gray = 0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]
     lum = gray / 255
-    idx = np.clip((lum ** 0.8 * (len(CHARS) - 1)).astype(int), 0, len(CHARS) - 1)
+
+    # Edge-aware silhouette boost so contours stay sharp even in Bold 12x20
+    gx = np.abs(np.diff(gray, axis=1, prepend=gray[:, :1]))
+    gy = np.abs(np.diff(gray, axis=0, prepend=gray[:1, :]))
+    edge = np.clip((gx + gy) / 140.0, 0.0, 1.0)
+    lum_sharp = np.clip(lum + edge * 0.18 * (0.25 + 0.75 * lum), 0.0, 1.0)
+
+    idx = np.clip((lum_sharp ** 0.8 * (len(CHARS) - 1)).astype(int), 0, len(CHARS) - 1)
     idx[gray < 14] = 0  # keep near-blacks pure #000000 to prevent dusty compression haze
     mask = G[idx].transpose(0, 2, 1, 3).reshape(rows * ch, cols * cw)
-    if tint is not None:
+
+    if tint is not None and isinstance(tint[0], tuple):
+        dark, bright = np.array(tint[0], np.float32), np.array(tint[1], np.float32)
+        grad = np.clip(lum_sharp[..., None], 0.0, 1.0)
+        palette = dark * (1.0 - grad) + bright * grad
+        cell_rgb = np.clip(gray[..., None] * 1.60, 0, 255) * palette
+    elif tint is not None:
         cell_rgb = np.clip(gray[..., None] * 1.65, 0, 255) * np.array(tint, np.float32)
     elif autograde:
         cell_rgb = np.clip(a * 1.40, 0, 255)
     else:
         sat = np.clip(gray[..., None] + (a - gray[..., None]) * 1.75, 0, 255)
         cell_rgb = np.clip(sat * 1.50, 0, 255)
+
+    # Subtle edge pop + OLED radial vignette
+    yy, xx = np.mgrid[0:rows, 0:cols].astype(np.float32)
+    nx = (xx / max(1, cols - 1)) * 2.0 - 1.0 if cols > 1 else xx * 0.0
+    ny = (yy / max(1, rows - 1)) * 2.0 - 1.0 if rows > 1 else yy * 0.0
+    vig = 1.0 - 0.22 * np.power(np.clip((nx * nx + ny * ny) * 0.5, 0.0, 1.0), 1.2)
+    cell_rgb = cell_rgb * (1.0 + edge[..., None] * 0.18) * vig[..., None]
+
     if t is not None:
-        yy, xx = np.mgrid[0:rows, 0:cols].astype(np.float32)
         coord = (xx / max(1, cols)) * 0.85 + (yy / max(1, rows)) * 0.55
         wave = np.power(0.5 + 0.5 * np.cos((coord - t * 0.35) * math.pi * 2.0), 5.0)[..., None]
         lit = np.clip(lum, 0.0, 1.0)[..., None]
-        cell_rgb = np.clip(cell_rgb * (1.0 + wave * 0.34) + wave * lit * 34.0, 0, 255)
+        sheen_gain = 0.30 + 0.32 * pulse
+        cell_rgb = cell_rgb * (1.0 + wave * sheen_gain + pulse * 0.14) + wave * lit * (30.0 + 20.0 * pulse)
+
+    cell_rgb = np.clip(cell_rgb, 0, 255)
     color = np.repeat(np.repeat(cell_rgb, ch, 0), cw, 1)
     out = np.zeros((H, W, 3), np.uint8)
     out[: rows * ch, : cols * cw] = (color * mask[..., None]).astype(np.uint8)
     return out
 
 
-def compose_tall(src, mode, G, tall_w=TALL_W, tall_h=TALL_H, tint=None, autograde=True, t=None):
+def compose_tall(src, mode, G, tall_w=TALL_W, tall_h=TALL_H, tint=None, autograde=True, t=None, pulse=0.0):
     """Render and place ASCII views of src inside the vertical canvas."""
     _, ch, cw = G.shape
     if mode == "blur":
@@ -194,7 +247,7 @@ def compose_tall(src, mode, G, tall_w=TALL_W, tall_h=TALL_H, tint=None, autograd
     fit_scale = min(tall_w / src.width, tall_h / src.height)
     fit_w = max(cw, round(src.width * fit_scale))
     fit_h = max(ch, round(src.height * fit_scale))
-    fg = render(src, fit_w, fit_h, G, tint, autograde, t)
+    fg = render(src, fit_w, fit_h, G, tint, autograde, t, pulse)
     canvas.paste(Image.fromarray(fg), ((tall_w - fit_w) // 2, (tall_h - fit_h) // 2))
     return np.asarray(canvas)
 
@@ -521,10 +574,11 @@ def main():
         out_path = resolve_output_path(args.output, title, args.tall, args.tall_mode)
 
         total = probe_frame_count(ffmpeg, src_path, args.fps)
+        audio_env = extract_audio_energy(ffmpeg, src_path, args.fps) if glow else []
         enc_name, enc_flags = detect_encoder(ffmpeg, W, H, args.quality)
         est_label = f"~{total} frames, " if total else ""
         grade_tag = ", auto-graded" if autograde else ""
-        glow_tag = ", dream-glow" if glow else ""
+        glow_tag = ", beat-reactive glow" if audio_env else (", dream-glow" if glow else "")
         print(
             f"Generating ASCII art & encoding ({est_label}{enc_name}, {args.quality}, {args.detail} {cw}x{ch}, {args.style}{grade_tag}{glow_tag})...",
             flush=True,
@@ -557,11 +611,12 @@ def main():
 
         def render_one(src, idx):
             t = (idx / args.fps) if glow else None
+            pulse = audio_env[idx] if glow and idx < len(audio_env) else 0.0
             if args.tall and args.tall_mode != "crop":
-                frame = compose_tall(src, args.tall_mode, G, tall_w, tall_h, tint, autograde, t)
+                frame = compose_tall(src, args.tall_mode, G, tall_w, tall_h, tint, autograde, t, pulse)
             else:
-                frame = render(src, W, H, G, tint, autograde, t)
-            return dream_glow(frame) if glow else frame
+                frame = render(src, W, H, G, tint, autograde, t, pulse)
+            return dream_glow(frame, pulse) if glow else frame
 
         count = 0
         submit_idx = 0

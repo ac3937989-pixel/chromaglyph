@@ -102,14 +102,18 @@ echo 2) Matrix Green   (terminal green)
 echo 3) Cyber Cyan     (electric cyan)
 echo 4) Retro Amber    (classic amber)
 echo 5) White Terminal (monochrome)
+echo 6) Teal ^& Orange  (dual-tone cinema)
+echo 7) Ice ^& Violet   (dual-tone synth)
 echo ------------------------------
 set "sty=1"
-set /p "sty=Select option (1-5, default 1): "
+set /p "sty=Select option (1-7, default 1): "
 set "style=color"
 if "%sty%"=="2" set "style=matrix"
 if "%sty%"=="3" set "style=cyan"
 if "%sty%"=="4" set "style=amber"
 if "%sty%"=="5" set "style=mono"
+if "%sty%"=="6" set "style=teal_orange"
+if "%sty%"=="7" set "style=ice_violet"
 set "outdir=%~dp0ASCII Clips"
 if not exist "%outdir%" mkdir "%outdir%"
 python "%~dp0ascii_video.py" "%vid%" "%outdir%" --quality %qual% --detail %detail% --style %style% %flags%

@@ -11,7 +11,8 @@ Turn local videos, GIFs, and web/Pinterest links into high-detail colored ASCII-
   - `blur` — full picture centered over a darkened blurred background
   - `crop` — 9:16 vertical crop with optional `--crop-x` offset
   - Widescreen (`16:9`) default when `--tall` is omitted
-- **Cinematic Dream Glow & Fluid Glossy Sheen (enabled on all resolutions)**: Soft Pro-Mist halation bloom around bright ASCII characters plus a smooth fluid liquid-light sweep across the code so even `1080p` / `reels` clips look rich and 4K-cinematic (disable via `--no-glow` on CLI).
+- **Cinematic Dream Glow & Beat-Reactive Pulse (enabled on all resolutions)**: Soft Pro-Mist halation bloom around bright ASCII characters, a fluid diagonal glossy light sweep across the code, and subtle **audio-reactive beat pulsing** when the video has music/audio (disable via `--no-glow` on CLI).
+- **Edge-Aware Silhouette Pop, OLED Vignette & CRT Micro-Scanlines**: Enhances object outlines so subjects read clearly even in `Bold Code`, adds a gentle OLED corner vignette, and applies a faint monitor scanline texture directly on glyph strokes.
 - **Auto Color Grading (enabled on all export options)**: Adaptive white balance, percentile contrast stretch, filmic S-curve, and smart vibrance (protects saturated highlights while lifting muted tones; disable via `--no-autograde` on CLI).
 - **Resolution / Export presets (`--quality`)**:
   - `reels` (`1080x1920`, default — Instagram Reels optimized: `High@L4.1`, `BT.709` color space, AAC 192k, `+faststart`, sharp edges capped ~10–12 Mbps so 24s clips stay ~20–35 MB instead of getting crushed by IG)
@@ -22,7 +23,7 @@ Turn local videos, GIFs, and web/Pinterest links into high-detail colored ASCII-
   - `normal` (`10x18` base — medium-large coded letters)
   - `high` (`8x14` base — smaller ASCII letters)
   - `fine` (`6x10` base — high detail, small letters)
-- **Code style presets (`--style`)**: `color` (vibrant source colors, default), `matrix` (glowing green terminal code), `cyan`, `amber`, `mono`.
+- **Code style presets (`--style`)**: `color` (vibrant source colors, default), `matrix`, `cyan`, `amber`, `mono`, plus dual-tone cinema grades `teal_orange` and `ice_violet`.
 - **Fast streaming pipeline**: Pipes decoded frames directly between `ffmpeg` and Python (`numpy`/`Pillow`) without temporary PNG disk I/O, and auto-detects `h264_qsv` (Intel QuickSync) or `h264_mf` before falling back to `libx264`.
 
 ---
@@ -202,7 +203,7 @@ Follow the prompts:
 2. Paste a local file path (e.g. `myvideo.mp4`) **or** a video/Pinterest link.
 3. Choose export quality (`1` Instagram Reels [recommended], `2` 1080p High Bitrate, `3` 1440p, `4` 2160p / 4K).
 4. Choose ASCII size (`1` Extra Bold `14x24`, `2` Bold Code `12x20` [recommended], `3` Classic `10x18`, `4` Dense `8x14`, `5` Fine `6x10`).
-5. Choose Code style (`1` Colored Code, `2` Matrix Green, `3` Cyber Cyan, `4` Retro Amber, `5` White Terminal).
+5. Choose Code style (`1` Colored Code, `2` Matrix Green, `3` Cyber Cyan, `4` Retro Amber, `5` White Terminal, `6` Teal & Orange, `7` Ice & Violet).
 
 #### Option B — Windows Batch Menu
 Double-click `menu.bat` (if using `.venv`, activate `.venv` in a terminal first and run `menu.bat` from there, or install `requirements.txt` globally).

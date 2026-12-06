@@ -144,16 +144,20 @@ def process(choice, extra=None):
     print("3) Cyber Cyan     (electric cyan code)")
     print("4) Retro Amber    (classic amber terminal)")
     print("5) White Terminal (monochrome code)")
+    print("6) Teal & Orange  (dual-tone cinema grade)")
+    print("7) Ice & Violet   (dual-tone synthwave)")
     s_map = {
         "1": "color", "2": "matrix", "3": "cyan", "4": "amber", "5": "mono",
-        "color": "color", "matrix": "matrix", "cyan": "cyan", "amber": "amber", "mono": "mono",
+        "6": "teal_orange", "7": "ice_violet",
+        "color": "color", "matrix": "matrix", "cyan": "cyan", "amber": "amber",
+        "mono": "mono", "teal_orange": "teal_orange", "ice_violet": "ice_violet",
     }
     while True:
-        s_choice = (ask("Select option (1-5, default 1): ") or "1").lower()
+        s_choice = (ask("Select option (1-7, default 1): ") or "1").lower()
         if s_choice in s_map:
             st = s_map[s_choice]
             break
-        print("Invalid choice. Enter 1, 2, 3, 4, or 5.")
+        print("Invalid choice. Enter a number from 1 to 7.")
 
     mode_names = {"1": "fit", "2": "blur", "3": "crop", "4": "custom"}
     if choice in {"1", "2", "3"}:
