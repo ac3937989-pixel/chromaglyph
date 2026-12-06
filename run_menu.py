@@ -1,13 +1,55 @@
+import io
 import os
-import sys
+import shutil
 import subprocess
+import sys
+import urllib.request
+import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+REPO_ZIP_URL = "https://github.com/ac3937989-pixel/chromaglyph/archive/refs/heads/main.zip"
+REPO_FILES = {"ascii_video.py", "run_menu.py", "menu.bat", "requirements.txt", "README.md", ".gitignore"}
 
 
 def is_url(s):
     s = s.strip()
     return s.lower().startswith("http://") or s.lower().startswith("https://")
+
+
+def update_self():
+    """Update scripts from GitHub (via git pull or ZIP fallback) and upgrade dependencies."""
+    print("Checking for updates...", flush=True)
+    if os.path.isdir(os.path.join(HERE, ".git")) and shutil.which("git"):
+        res = subprocess.run(["git", "-C", HERE, "pull", "--ff-only"])
+        if res.returncode != 0:
+            print("Git update failed. Try running `git pull` manually.")
+            return False
+    else:
+        print("Downloading latest release from GitHub...", flush=True)
+        try:
+            req = urllib.request.Request(REPO_ZIP_URL, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = resp.read()
+            with zipfile.ZipFile(io.BytesIO(data)) as zf:
+                updated = 0
+                for info in zf.infolist():
+                    parts = info.filename.split("/", 1)
+                    if len(parts) == 2 and parts[1] in REPO_FILES and not info.is_dir():
+                        dest = os.path.join(HERE, parts[1])
+                        with zf.open(info) as src, open(dest, "wb") as dst:
+                            shutil.copyfileobj(src, dst)
+                        updated += 1
+            print(f"Updated {updated} file(s).", flush=True)
+        except Exception as exc:
+            print(f"Update failed: {exc}")
+            return False
+
+    req_path = os.path.join(HERE, "requirements.txt")
+    if os.path.exists(req_path):
+        print("Updating Python dependencies...", flush=True)
+        subprocess.run([sys.executable, "-m", "pip", "install", "-r", req_path, "--upgrade"])
+    print("Update complete!", flush=True)
+    return True
 
 
 class Quit(Exception):
@@ -31,10 +73,17 @@ def menu():
         print("3) Blur Mode (blurred background)")
         print("4) Crop Mode (set pixel offset)")
         print("5) Custom (enter args)")
+        print("6) Update from GitHub")
         print("0) Exit")
         choice = ask("Select option: ")
         if choice == "0":
             break
+        if choice == "6":
+            if update_self():
+                print("Reloading menu...", flush=True)
+                subprocess.call([sys.executable, os.path.abspath(__file__)])
+                sys.exit(0)
+            continue
         if choice not in {"1", "2", "3", "4", "5"}:
             print("Invalid choice.")
             continue
@@ -106,6 +155,8 @@ def process(choice, extra=None):
 
 
 def main():
+    if "--update" in sys.argv:
+        sys.exit(0 if update_self() else 1)
     try:
         menu()
     except Quit:

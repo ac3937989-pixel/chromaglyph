@@ -228,6 +228,31 @@ python ascii_video.py input.mp4 output-wide.mp4
 
 ---
 
+## Updating to the Latest Version
+
+Your saved videos in `ASCII Clips/` are preserved when updating.
+
+### Option 1 — Built-in Updater (Easiest, works for both Git & ZIP installs)
+Open `run_menu.py` (or `menu.bat`) and pick **`6) Update from GitHub`**, or run:
+```bash
+python run_menu.py --update
+```
+
+### Option 2 — Copy & Paste Terminal Commands
+
+- **Windows (PowerShell):**
+  ```powershell
+  cd chromaglyph
+  git pull
+  .\.venv\Scripts\python.exe -m pip install -r requirements.txt --upgrade
+  ```
+- **macOS / Linux:**
+  ```bash
+  cd chromaglyph && git pull && source .venv/bin/activate && pip install -r requirements.txt --upgrade
+  ```
+
+---
+
 ## Troubleshooting
 
 - **`ffmpeg not found`**: Close and reopen your terminal after installing `ffmpeg`, then verify `ffmpeg -version` runs without errors.

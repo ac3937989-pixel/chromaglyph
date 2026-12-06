@@ -11,6 +11,7 @@ echo 2) Fit Mode (keep whole picture)
 echo 3) Blur Mode (blurred background)
 echo 4) Crop Mode (set pixel offset)
 echo 5) Custom (enter args)
+echo 6) Update from GitHub
 echo 0) Exit
 echo ==============================
 set "choice="
@@ -21,6 +22,7 @@ if "%choice%"=="2" goto fit
 if "%choice%"=="3" goto blur
 if "%choice%"=="4" goto crop
 if "%choice%"=="5" goto custom
+if "%choice%"=="6" goto update
 if "%choice%"=="0" goto end
 echo Invalid choice. Try again.
 pause
@@ -57,6 +59,11 @@ set "flags="
 set /p "flags=Enter custom arguments (e.g., --tall --tall-mode stack): "
 set "suffix=custom"
 goto run
+
+:update
+python "%~dp0run_menu.py" --update
+pause
+goto menu
 
 :run
 set "vid="
