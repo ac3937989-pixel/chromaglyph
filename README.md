@@ -12,7 +12,9 @@ Turn local videos, GIFs, and web/Pinterest links into high-detail colored ASCII-
   - `blur` — full picture centered over a darkened blurred background
   - `crop` — 9:16 vertical crop with optional `--crop-x` offset
   - Widescreen (`16:9`) default when `--tall` is omitted
-- **Resolution presets (`--quality`)**: `1080p`, `1440p`, `2160p` (4K).
+- **Resolution / Export presets (`--quality`)**:
+  - `reels` (`1080x1920`, default — Instagram Reels optimized: `High@L4.1`, `BT.709` color space, AAC 192k, `+faststart`, sharp edges capped ~10–12 Mbps so 24s clips stay ~20–35 MB instead of getting crushed by IG)
+  - `1080p`, `1440p`, `2160p` (4K) — higher bitrate local archives with full `BT.709` color metadata
 - **ASCII size presets (`--detail`)** *(scales cleanly with `--quality` so 4K stays bold & sharp instead of shrinking characters)*:
   - `xl` (`14x24` base — giant unmistakable code)
   - `large` (`12x20` base, default — bold coded look with crisp spacing)
@@ -197,7 +199,7 @@ python run_menu.py
 Follow the prompts:
 1. Pick a framing mode (`1` Stack, `2` Fit, `3` Blur, `4` Crop, `5` Custom).
 2. Paste a local file path (e.g. `myvideo.mp4`) **or** a video/Pinterest link.
-3. Choose a resolution (`1` 1080p, `2` 1440p, `3` 2160p / 4K).
+3. Choose export quality (`1` Instagram Reels [recommended], `2` 1080p High Bitrate, `3` 1440p, `4` 2160p / 4K).
 4. Choose ASCII size (`1` Extra Bold `14x24`, `2` Bold Code `12x20` [recommended], `3` Classic `10x18`, `4` Dense `8x14`, `5` Fine `6x10`).
 5. Choose Code style (`1` Colored Code, `2` Matrix Green, `3` Cyber Cyan, `4` Retro Amber, `5` White Terminal).
 
@@ -211,8 +213,8 @@ python ascii_video.py INPUT OUTPUT [--tall] [--tall-mode MODE] [--quality PRESET
 
 Examples:
 ```bash
-# Vertical Fit mode in 1080p with Bold 12x20 coded look, saved into "ASCII Clips/"
-python ascii_video.py input.mp4 "ASCII Clips" --tall --tall-mode fit --quality 1080p --detail large
+# Instagram Reels-ready Vertical Fit mode (1080p, BT.709, Bold 12x20), saved into "ASCII Clips/"
+python ascii_video.py input.mp4 "ASCII Clips" --tall --tall-mode fit --quality reels --detail large
 
 # Matrix Green terminal code style in 4K Stack mode
 python ascii_video.py "https://pin.it/example" "ASCII Clips" --tall --tall-mode stack --quality 2160p --style matrix

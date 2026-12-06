@@ -72,17 +72,19 @@ if not defined vid goto menu
 set "vid=%vid:"=%"
 if not defined vid goto menu
 echo ------------------------------
-echo   Select Resolution
+echo   Select Resolution / Export
 echo ------------------------------
-echo 1) 1080p (1080x1920)
-echo 2) 1440p (1440x2560)
-echo 3) 2160p / 4K (2160x3840)
+echo 1) Instagram Reels (1080p, no IG crush)
+echo 2) 1080p High Bitrate (larger file)
+echo 3) 1440p (1440x2560)
+echo 4) 2160p / 4K (2160x3840)
 echo ------------------------------
 set "res=1"
-set /p "res=Select option (1-3, default 1): "
-set "qual=1080p"
-if "%res%"=="2" set "qual=1440p"
-if "%res%"=="3" set "qual=2160p"
+set /p "res=Select option (1-4, default 1): "
+set "qual=reels"
+if "%res%"=="2" set "qual=1080p"
+if "%res%"=="3" set "qual=1440p"
+if "%res%"=="4" set "qual=2160p"
 echo ------------------------------
 echo   Select ASCII Size
 echo ------------------------------

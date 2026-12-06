@@ -29,6 +29,7 @@ CW, CH = 8, 14  # default character cell size in output pixels
 WIDE_W, WIDE_H = 1920, 1080
 TALL_W, TALL_H = 1080, 1920
 QUALITY_PRESETS = {
+    "reels": (1920, 1080, 1080, 1920, 1.0),
     "1080p": (1920, 1080, 1080, 1920, 1.0),
     "1440p": (2560, 1440, 1440, 2560, 4 / 3),
     "2160p": (3840, 2160, 2160, 3840, 2.0),
@@ -112,6 +113,7 @@ def render(img, W, H, G, tint=None):
     gray = 0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]
     lum = gray / 255
     idx = np.clip((lum ** 0.8 * (len(CHARS) - 1)).astype(int), 0, len(CHARS) - 1)
+    idx[gray < 14] = 0  # keep near-blacks pure #000000 to prevent dusty compression haze
     mask = G[idx].transpose(0, 2, 1, 3).reshape(rows * ch, cols * cw)
     if tint is not None:
         cell_rgb = np.clip(gray[..., None] * 1.65, 0, 255) * np.array(tint, np.float32)
@@ -388,13 +390,23 @@ def probe_frame_count(ffmpeg_path, src_path, target_fps):
     return 0
 
 
-def detect_encoder(ffmpeg_path, out_w, out_h):
-    """Pick the fastest working H.264 encoder for out_w x out_h."""
-    candidates = [
-        ("h264_qsv", ["-c:v", "h264_qsv", "-global_quality", "8", "-look_ahead", "0"]),
-        ("h264_mf", ["-c:v", "h264_mf", "-q:v", "95"]),
-        ("libx264", ["-c:v", "libx264", "-preset", "fast", "-crf", "11"]),
-    ]
+def detect_encoder(ffmpeg_path, out_w, out_h, quality="reels"):
+    """Pick the best H.264 encoder for out_w x out_h and target quality preset."""
+    if quality == "reels":
+        # Instagram Reels sweet spot: High@L4.1, sharp libx264 edges capped ~10-12 Mbps (~20-35 MB/24s)
+        candidates = [
+            ("libx264", ["-c:v", "libx264", "-preset", "fast", "-crf", "19", "-maxrate", "12M", "-bufsize", "24M", "-profile:v", "high", "-level", "4.1", "-deblock", "-1:-1"]),
+            ("h264_qsv", ["-c:v", "h264_qsv", "-b:v", "10M", "-maxrate", "14M", "-bufsize", "20M", "-look_ahead", "0", "-profile:v", "high"]),
+            ("h264_mf", ["-c:v", "h264_mf", "-b:v", "10M", "-maxrate", "14M", "-bufsize", "20M"]),
+        ]
+    else:
+        maxrate = "45M" if quality == "2160p" else "25M"
+        bufsize = "70M" if quality == "2160p" else "40M"
+        candidates = [
+            ("h264_qsv", ["-c:v", "h264_qsv", "-global_quality", "14", "-maxrate", maxrate, "-bufsize", bufsize, "-look_ahead", "0", "-profile:v", "high"]),
+            ("h264_mf", ["-c:v", "h264_mf", "-q:v", "90"]),
+            ("libx264", ["-c:v", "libx264", "-preset", "fast", "-crf", "15", "-maxrate", maxrate, "-bufsize", bufsize, "-profile:v", "high"]),
+        ]
     for name, flags in candidates:
         res = subprocess.run(
             [
@@ -406,7 +418,7 @@ def detect_encoder(ffmpeg_path, out_w, out_h):
         )
         if res.returncode == 0:
             return name, flags
-    return "libx264", ["-c:v", "libx264", "-preset", "fast", "-crf", "11"]
+    return "libx264", ["-c:v", "libx264", "-preset", "fast", "-crf", "19", "-maxrate", "12M", "-bufsize", "24M"]
 
 
 def read_ppm_frame(stream):
@@ -435,7 +447,7 @@ def main():
     ap.add_argument("--crop-x", type=int)
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--font", help="path to a monospace .ttf font (optional)")
-    ap.add_argument("--quality", choices=list(QUALITY_PRESETS), default="1080p")
+    ap.add_argument("--quality", choices=list(QUALITY_PRESETS), default="reels")
     ap.add_argument("--detail", choices=list(DETAIL_PRESETS), default="large")
     ap.add_argument("--style", choices=list(STYLE_TINTS), default="color")
     args = ap.parse_args()
@@ -471,7 +483,7 @@ def main():
         out_path = resolve_output_path(args.output, title, args.tall, args.tall_mode)
 
         total = probe_frame_count(ffmpeg, src_path, args.fps)
-        enc_name, enc_flags = detect_encoder(ffmpeg, W, H)
+        enc_name, enc_flags = detect_encoder(ffmpeg, W, H, args.quality)
         est_label = f"~{total} frames, " if total else ""
         print(
             f"Generating ASCII art & encoding ({est_label}{enc_name}, {args.quality}, {args.detail} {cw}x{ch}, {args.style})...",
@@ -488,8 +500,16 @@ def main():
             [
                 ffmpeg, "-y", "-v", "error",
                 "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(args.fps), "-i", "-",
-                "-i", src_path, "-map", "0:v", "-map", "1:a?", "-shortest",
-                *enc_flags, "-pix_fmt", "yuv420p", out_path,
+                "-i", src_path,
+                "-filter_complex",
+                "[0:v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,"
+                "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv[v]",
+                "-map", "[v]", "-map", "1:a?", "-shortest",
+                *enc_flags,
+                "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+                "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+                "-movflags", "+faststart",
+                out_path,
             ],
             stdin=subprocess.PIPE,
             bufsize=10**7,

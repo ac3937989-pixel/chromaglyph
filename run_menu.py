@@ -97,22 +97,24 @@ def process(choice, extra=None):
     url = url.strip('"')
     is_url_input = is_url(url)
 
-    # Ask for resolution preset
+    # Ask for resolution / export preset
     print("----------------------------------------")
-    print("Select Resolution:")
-    print("1) 1080p (1080x1920)")
-    print("2) 1440p (1440x2560)")
-    print("3) 2160p / 4K (2160x3840)")
+    print("Select Resolution / Export:")
+    print("1) Instagram Reels (1080x1920, sharp ~20-35 MB/24s, prevents IG quality drop) [recommended]")
+    print("2) 1080p High Bitrate (1080x1920, larger local archive)")
+    print("3) 1440p (1440x2560)")
+    print("4) 2160p / 4K (2160x3840)")
     q_map = {
-        "1": "1080p", "2": "1440p", "3": "2160p",
+        "1": "reels", "2": "1080p", "3": "1440p", "4": "2160p",
+        "reels": "reels", "ig": "reels", "instagram": "reels",
         "1080p": "1080p", "1440p": "1440p", "2160p": "2160p", "4k": "2160p",
     }
     while True:
-        q_choice = (ask("Select option (1-3, default 1): ") or "1").lower()
+        q_choice = (ask("Select option (1-4, default 1): ") or "1").lower()
         if q_choice in q_map:
             q = q_map[q_choice]
             break
-        print("Invalid choice. Enter 1, 2, or 3.")
+        print("Invalid choice. Enter 1, 2, 3, or 4.")
 
     # Ask for ASCII character size preset
     print("----------------------------------------")
