@@ -84,24 +84,40 @@ set "qual=1080p"
 if "%res%"=="2" set "qual=1440p"
 if "%res%"=="3" set "qual=2160p"
 echo ------------------------------
-echo   Select Detail (ASCII size)
+echo   Select ASCII Size
 echo ------------------------------
-echo 1) Classic (8x14 - large ASCII)
-echo 2) Crisp   (6x10 - clear ASCII + detail)
-echo 3) Fine    (5x9  - high detail ASCII)
-echo 4) Ultra   (4x7  - tiny ASCII)
-echo 5) Micro   (3x5  - pixel-like)
+echo 1) Bold Code    (10x18 - extra large code)
+echo 2) Classic Code (8x14  - coded look)
+echo 3) Crisp        (6x10  - medium + sharp)
+echo 4) Fine         (5x9   - high detail)
+echo 5) Ultra        (4x7   - tiny ASCII)
 echo ------------------------------
 set "det=2"
 set /p "det=Select option (1-5, default 2): "
-set "detail=high"
-if "%det%"=="1" set "detail=normal"
-if "%det%"=="3" set "detail=fine"
-if "%det%"=="4" set "detail=ultra"
-if "%det%"=="5" set "detail=micro"
+set "detail=normal"
+if "%det%"=="1" set "detail=large"
+if "%det%"=="3" set "detail=high"
+if "%det%"=="4" set "detail=fine"
+if "%det%"=="5" set "detail=ultra"
+echo ------------------------------
+echo   Select Code Style
+echo ------------------------------
+echo 1) Colored Code   (vibrant colors)
+echo 2) Matrix Green   (terminal green)
+echo 3) Cyber Cyan     (electric cyan)
+echo 4) Retro Amber    (classic amber)
+echo 5) White Terminal (monochrome)
+echo ------------------------------
+set "sty=1"
+set /p "sty=Select option (1-5, default 1): "
+set "style=color"
+if "%sty%"=="2" set "style=matrix"
+if "%sty%"=="3" set "style=cyan"
+if "%sty%"=="4" set "style=amber"
+if "%sty%"=="5" set "style=mono"
 set "outdir=%~dp0ASCII Clips"
 if not exist "%outdir%" mkdir "%outdir%"
-python "%~dp0ascii_video.py" "%vid%" "%outdir%" --quality %qual% --detail %detail% %flags%
+python "%~dp0ascii_video.py" "%vid%" "%outdir%" --quality %qual% --detail %detail% --style %style% %flags%
 if errorlevel 1 (
     echo Failed to process "%vid%".
 )

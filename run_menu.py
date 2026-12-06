@@ -114,19 +114,20 @@ def process(choice, extra=None):
             break
         print("Invalid choice. Enter 1, 2, or 3.")
 
-    # Ask for detail / pixel density preset
+    # Ask for ASCII character size preset
     print("----------------------------------------")
-    print("Select Detail (ASCII character size):")
-    print("1) Classic (8x14 - large ASCII letters)")
-    print("2) Crisp   (6x10 - clear ASCII look + sharp detail) [recommended]")
-    print("3) Fine    (5x9  - higher detail, smaller ASCII)")
-    print("4) Ultra   (4x7  - very fine detail, tiny ASCII)")
-    print("5) Micro   (3x5  - pixel-like density, letters barely visible)")
+    print("Select ASCII Size (coded look vs detail):")
+    print("1) Bold Code    (10x18 - extra large terminal code)")
+    print("2) Classic Code (8x14  - unmistakable coded look) [recommended]")
+    print("3) Crisp        (6x10  - medium ASCII + sharper detail)")
+    print("4) Fine         (5x9   - high detail, small ASCII)")
+    print("5) Ultra        (4x7   - very fine detail, tiny ASCII)")
     d_map = {
-        "1": "normal", "2": "high", "3": "fine", "4": "ultra", "5": "micro",
+        "1": "large", "2": "normal", "3": "high", "4": "fine", "5": "ultra",
+        "large": "large", "bold": "large",
         "normal": "normal", "classic": "normal",
         "high": "high", "crisp": "high",
-        "fine": "fine", "ultra": "ultra", "micro": "micro",
+        "fine": "fine", "ultra": "ultra",
     }
     while True:
         d_choice = (ask("Select option (1-5, default 2): ") or "2").lower()
@@ -135,12 +136,31 @@ def process(choice, extra=None):
             break
         print("Invalid choice. Enter 1, 2, 3, 4, or 5.")
 
+    # Ask for terminal color style
+    print("----------------------------------------")
+    print("Select Code Style:")
+    print("1) Colored Code   (vibrant source colors) [recommended]")
+    print("2) Matrix Green   (glowing green terminal code)")
+    print("3) Cyber Cyan     (electric cyan code)")
+    print("4) Retro Amber    (classic amber terminal)")
+    print("5) White Terminal (monochrome code)")
+    s_map = {
+        "1": "color", "2": "matrix", "3": "cyan", "4": "amber", "5": "mono",
+        "color": "color", "matrix": "matrix", "cyan": "cyan", "amber": "amber", "mono": "mono",
+    }
+    while True:
+        s_choice = (ask("Select option (1-5, default 1): ") or "1").lower()
+        if s_choice in s_map:
+            st = s_map[s_choice]
+            break
+        print("Invalid choice. Enter 1, 2, 3, 4, or 5.")
+
     mode_names = {"1": "stack", "2": "fit", "3": "blur", "4": "crop", "5": "custom"}
     if choice in {"1", "2", "3", "4"}:
-        args = ["--tall", "--tall-mode", mode_names[choice], "--quality", q, "--detail", d]
+        args = ["--tall", "--tall-mode", mode_names[choice], "--quality", q, "--detail", d, "--style", st]
     else:
         custom_args = extra if extra is not None else ask("Enter custom arguments (e.g., --tall --tall-mode stack): ")
-        args = ["--quality", q, "--detail", d] + custom_args.split()
+        args = ["--quality", q, "--detail", d, "--style", st] + custom_args.split()
 
     if choice == "4":
         cropx = ask("Enter crop-x pixel value (empty for default): ")

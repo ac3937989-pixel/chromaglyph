@@ -29,16 +29,23 @@ CW, CH = 8, 14  # default character cell size in output pixels
 WIDE_W, WIDE_H = 1920, 1080
 TALL_W, TALL_H = 1080, 1920
 QUALITY_PRESETS = {
-    "1080p": (1920, 1080, 1080, 1920),
-    "1440p": (2560, 1440, 1440, 2560),
-    "2160p": (3840, 2160, 2160, 3840),
+    "1080p": (1920, 1080, 1080, 1920, 1.0),
+    "1440p": (2560, 1440, 1440, 2560, 4 / 3),
+    "2160p": (3840, 2160, 2160, 3840, 2.0),
 }
 DETAIL_PRESETS = {
+    "large": (10, 18, 17),
     "normal": (8, 14, 13),
     "high": (6, 10, 10),
     "fine": (5, 9, 9),
     "ultra": (4, 7, 7),
-    "micro": (3, 5, 5),
+}
+STYLE_TINTS = {
+    "color": None,
+    "matrix": (0.15, 1.0, 0.42),
+    "cyan": (0.15, 0.90, 1.0),
+    "amber": (1.0, 0.72, 0.15),
+    "mono": (0.95, 0.95, 0.95),
 }
 
 
@@ -95,8 +102,8 @@ def glyphs(font_path=None, cw=CW, ch=CH, font_size=13):
     return g
 
 
-def render(img, W, H, G):
-    """Draw a PIL frame as colored ASCII and return it as a numpy array."""
+def render(img, W, H, G, tint=None):
+    """Draw a PIL frame as colored (or tinted terminal) ASCII and return it as a numpy array."""
     _, ch, cw = G.shape
     cols, rows = W // cw, H // ch
     if cols == 0 or rows == 0:
@@ -106,14 +113,18 @@ def render(img, W, H, G):
     lum = gray / 255
     idx = np.clip((lum ** 0.8 * (len(CHARS) - 1)).astype(int), 0, len(CHARS) - 1)
     mask = G[idx].transpose(0, 2, 1, 3).reshape(rows * ch, cols * cw)
-    sat = np.clip(gray[..., None] + (a - gray[..., None]) * 1.45, 0, 255)
-    color = np.repeat(np.repeat(np.clip(sat * 1.35, 0, 255), ch, 0), cw, 1)  # vibrant colors
+    if tint is not None:
+        cell_rgb = np.clip(gray[..., None] * 1.45, 0, 255) * np.array(tint, np.float32)
+    else:
+        sat = np.clip(gray[..., None] + (a - gray[..., None]) * 1.45, 0, 255)
+        cell_rgb = np.clip(sat * 1.35, 0, 255)
+    color = np.repeat(np.repeat(cell_rgb, ch, 0), cw, 1)
     out = np.zeros((H, W, 3), np.uint8)
     out[: rows * ch, : cols * cw] = (color * mask[..., None]).astype(np.uint8)
     return out
 
 
-def compose_tall(src, mode, G, tall_w=TALL_W, tall_h=TALL_H):
+def compose_tall(src, mode, G, tall_w=TALL_W, tall_h=TALL_H, tint=None):
     """Render and place ASCII views of src inside the vertical canvas."""
     _, ch, cw = G.shape
     if mode == "stack":
@@ -121,14 +132,14 @@ def compose_tall(src, mode, G, tall_w=TALL_W, tall_h=TALL_H):
         top_h = min(max(ch, round(tall_w * src.height / src.width)), tall_h - ch)
         if top_h > tall_h * 2 // 3:
             top_h = tall_h // 2
-        canvas.paste(Image.fromarray(render(src, tall_w, top_h, G)), (0, 0))
+        canvas.paste(Image.fromarray(render(src, tall_w, top_h, G, tint)), (0, 0))
         zoom_h = tall_h - top_h
         zoom_w = min(src.width, max(1, round(src.height * tall_w / zoom_h)))
         zoom_src_h = min(src.height, max(1, round(zoom_w * zoom_h / tall_w)))
         x = (src.width - zoom_w) // 2
         y = (src.height - zoom_src_h) // 2
         zoom = src.crop((x, y, x + zoom_w, y + zoom_src_h))
-        canvas.paste(Image.fromarray(render(zoom, tall_w, zoom_h, G)), (0, top_h))
+        canvas.paste(Image.fromarray(render(zoom, tall_w, zoom_h, G, tint)), (0, top_h))
         return np.asarray(canvas)
 
     if mode == "blur":
@@ -147,7 +158,7 @@ def compose_tall(src, mode, G, tall_w=TALL_W, tall_h=TALL_H):
     fit_scale = min(tall_w / src.width, tall_h / src.height)
     fit_w = max(cw, round(src.width * fit_scale))
     fit_h = max(ch, round(src.height * fit_scale))
-    fg = render(src, fit_w, fit_h, G)
+    fg = render(src, fit_w, fit_h, G, tint)
     canvas.paste(Image.fromarray(fg), ((tall_w - fit_w) // 2, (tall_h - fit_h) // 2))
     return np.asarray(canvas)
 
@@ -425,11 +436,16 @@ def main():
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--font", help="path to a monospace .ttf font (optional)")
     ap.add_argument("--quality", choices=list(QUALITY_PRESETS), default="1080p")
-    ap.add_argument("--detail", choices=list(DETAIL_PRESETS), default="high")
+    ap.add_argument("--detail", choices=list(DETAIL_PRESETS), default="normal")
+    ap.add_argument("--style", choices=list(STYLE_TINTS), default="color")
     args = ap.parse_args()
 
-    wide_w, wide_h, tall_w, tall_h = QUALITY_PRESETS[args.quality]
-    cw, ch, font_size = DETAIL_PRESETS[args.detail]
+    wide_w, wide_h, tall_w, tall_h, q_scale = QUALITY_PRESETS[args.quality]
+    base_cw, base_ch, base_fsz = DETAIL_PRESETS[args.detail]
+    cw = max(2, round(base_cw * q_scale))
+    ch = max(4, round(base_ch * q_scale))
+    font_size = max(5, round(base_fsz * q_scale))
+    tint = STYLE_TINTS[args.style]
     ffmpeg = find_ffmpeg()
     is_url = args.input.lower().startswith(("http://", "https://"))
     if not is_url and not os.path.exists(args.input):
@@ -458,7 +474,7 @@ def main():
         enc_name, enc_flags = detect_encoder(ffmpeg, W, H)
         est_label = f"~{total} frames, " if total else ""
         print(
-            f"Generating ASCII art & encoding ({est_label}{enc_name}, {args.quality}, {args.detail} {cw}x{ch})...",
+            f"Generating ASCII art & encoding ({est_label}{enc_name}, {args.quality}, {args.detail} {cw}x{ch}, {args.style})...",
             flush=True,
         )
 
@@ -481,8 +497,8 @@ def main():
 
         def render_one(src):
             if args.tall and args.tall_mode != "crop":
-                return compose_tall(src, args.tall_mode, G, tall_w, tall_h)
-            return render(src, W, H, G)
+                return compose_tall(src, args.tall_mode, G, tall_w, tall_h, tint)
+            return render(src, W, H, G, tint)
 
         count = 0
 
