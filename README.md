@@ -22,41 +22,55 @@ Turn local videos, GIFs, and web/Pinterest links into high-detail colored ASCII-
 
 ---
 
-## Setup Guide
+## What You Need Before Starting
 
-### 1. Get the Code
+| Requirement | Purpose |
+|---|---|
+| **Python 3.10+** | Runs `ascii_video.py` and `run_menu.py` |
+| **FFmpeg & FFprobe** | Decodes input videos/GIFs and encodes the final MP4 |
+| **Python packages (`requirements.txt`)** | `numpy` (frame math), `pillow` (glyphs & resizing), `yt-dlp` (downloading video URLs) |
+| **Git** *(optional)* | For cloning the repository (`Download ZIP` works without Git) |
+| **Monospace `.ttf` font** | Built into Windows & macOS (`Consolas`, `Menlo`); on Linux install `fonts-dejavu-core` |
 
-Using Git:
+---
+
+## Step-by-Step Setup Guide
+
+### Step 1: Install Python (3.10 or newer)
+
+- **Windows**:
+  1. Download the installer from [python.org/downloads](https://www.python.org/downloads/).
+  2. Run the installer and **check the box `"Add python.exe to PATH"`** at the bottom before clicking **Install Now**.
+- **macOS**:
+  ```bash
+  brew install python
+  ```
+  *(Or download the macOS installer from [python.org/downloads](https://www.python.org/downloads/).)*
+- **Linux (Ubuntu/Debian)**:
+  ```bash
+  sudo apt update && sudo apt install -y python3 python3-pip python3-venv
+  ```
+
+Verify Python works (open a **new** terminal and run):
 ```bash
-git clone https://github.com/ac3937989-pixel/chromaglyph.git
-cd chromaglyph
+python --version
 ```
-*(Or click **Code → Download ZIP** on GitHub and extract the folder.)*
+*(On macOS/Linux, use `python3 --version` if `python` isn't aliased.)*
 
-### 2. Install Python & Dependencies
+---
 
-Requires **Python 3.10+**.
+### Step 2: Install FFmpeg (and FFprobe)
 
-- **Windows**: Download from [python.org](https://www.python.org/downloads/) and check **"Add python.exe to PATH"** during installation.
-- **macOS**: `brew install python` (or install from python.org).
-- **Linux (Ubuntu/Debian)**: `sudo apt update && sudo apt install -y python3 python3-pip`
+`chromaglyph` needs both `ffmpeg` and `ffprobe` to read videos and encode MP4s.
 
-Install the required Python packages inside the project folder:
-```bash
-pip install -r requirements.txt
-```
-*(Optional: create a virtual environment first with `python -m venv .venv` and activate it before running `pip install -r requirements.txt`.)*
-
-### 3. Install `ffmpeg`
-
-`ffmpeg` (and `ffprobe`) are required for decoding and encoding video.
-
-- **Windows (easiest via winget)**:
+- **Windows (Option A — recommended, automatic PATH)**:
   ```powershell
   winget install Gyan.FFmpeg
   ```
-  Close and reopen your terminal afterward so `PATH` updates.  
-  *(Alternative: download the `ffmpeg-*-essentials_build.zip` from [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) and extract it into `C:\Users\<YourName>\ffmpeg\` — `ascii_video.py` checks there automatically even if it isn't on `PATH`.)*
+  Close your terminal and open a new one after it finishes.
+- **Windows (Option B — manual ZIP)**:
+  1. Download `ffmpeg-release-essentials.zip` from [gyan.dev/ffmpeg/builds](https://www.gyan.dev/ffmpeg/builds/).
+  2. Extract it into `C:\Users\<YourUsername>\ffmpeg\` (so `ffmpeg.exe` is at `C:\Users\<YourUsername>\ffmpeg\ffmpeg-...\bin\ffmpeg.exe`). `ascii_video.py` searches there automatically even if it's not on `PATH`.
 - **macOS**:
   ```bash
   brew install ffmpeg
@@ -66,36 +80,76 @@ pip install -r requirements.txt
   sudo apt update && sudo apt install -y ffmpeg fonts-dejavu-core
   ```
 
-Verify `ffmpeg` works:
+Verify FFmpeg works:
 ```bash
 ffmpeg -version
+ffprobe -version
 ```
 
 ---
 
-## Usage
+### Step 3: Download `chromaglyph`
 
-### Interactive Menus
+- **With Git**:
+  ```bash
+  git clone https://github.com/ac3937989-pixel/chromaglyph.git
+  cd chromaglyph
+  ```
+- **Without Git**:
+  1. Click the green **`<> Code`** button at the top of the GitHub page → **Download ZIP**.
+  2. Extract the ZIP folder and open a terminal inside the extracted `chromaglyph` folder.
 
-**Cross-platform Python menu** (recommended — includes Mode, Resolution, and Detail menus):
+---
+
+### Step 4: Set Up a Python Environment & Install Dependencies
+
+Creating a virtual environment (`.venv`) keeps packages isolated from the rest of your system.
+
+- **Windows (PowerShell)**:
+  ```powershell
+  python -m venv .venv
+  .\.venv\Scripts\Activate.ps1
+  pip install -r requirements.txt
+  ```
+  *(If PowerShell blocks `Activate.ps1`, use Command Prompt with `.\.venv\Scripts\activate.bat`, or install globally with `pip install -r requirements.txt`.)*
+- **macOS / Linux**:
+  ```bash
+  python3 -m venv .venv
+  source .venv/bin/activate
+  pip install -r requirements.txt
+  ```
+
+Verify the packages installed:
+```bash
+python -c "import numpy, PIL, yt_dlp; print('Ready!')"
+```
+You should see `Ready!`.
+
+---
+
+### Step 5: Run Your First Video
+
+#### Option A — Interactive Python Menu (Windows / macOS / Linux)
 ```bash
 python run_menu.py
 ```
+Follow the prompts:
+1. Pick a framing mode (`1` Stack, `2` Fit, `3` Blur, `4` Crop, `5` Custom).
+2. Paste a local file path (e.g. `myvideo.mp4`) **or** a video/Pinterest link.
+3. Choose a resolution (`1` 1080p, `2` 1440p, `3` 2160p / 4K).
+4. Choose ASCII detail density (`1` Classic `8x14` → `4` Micro `3x5` for finest detail).
 
-**Windows batch menu** (double-click `menu.bat` or run from terminal):
-```bat
-menu.bat
-```
+#### Option B — Windows Batch Menu
+Double-click `menu.bat` (if using `.venv`, activate `.venv` in a terminal first and run `menu.bat` from there, or install `requirements.txt` globally).
 
-### Command Line
-
+#### Option C — Command Line
 ```bash
 python ascii_video.py INPUT OUTPUT [--tall] [--tall-mode MODE] [--quality PRESET] [--detail PRESET] [--crop-x PIXELS] [--fps 30] [--font PATH]
 ```
 
 Examples:
 ```bash
-# Vertical Fit mode in 1080p with micro detail, auto-named into "ASCII Clips/"
+# Vertical Fit mode in 1080p with micro detail, saved into "ASCII Clips/"
 python ascii_video.py input.mp4 "ASCII Clips" --tall --tall-mode fit --quality 1080p --detail micro
 
 # Pinterest / video URL in Stack mode at 4K
@@ -105,9 +159,11 @@ python ascii_video.py "https://pin.it/example" "ASCII Clips" --tall --tall-mode 
 python ascii_video.py input.mp4 output-wide.mp4
 ```
 
-### Where Outputs Are Saved
+---
 
-- Using `run_menu.py` or `menu.bat`: clips are saved inside `ASCII Clips/` next to the script, named after the original file or fetched URL title (e.g. `ASCII Clips/My Video-fit.mp4`).
+### Step 6: Find Your Saved Videos
+
+- Using `run_menu.py` or `menu.bat`: clips are saved inside the **`ASCII Clips/`** folder next to the script, named after the original file or fetched URL title (e.g. `ASCII Clips/My Video-fit.mp4`).
 - Using the CLI with a folder as `OUTPUT`: saves `<title>-<mode>.mp4` inside that folder.
 - Using the CLI with a `.mp4` path as `OUTPUT`: saves to that exact file path.
 
@@ -115,7 +171,7 @@ python ascii_video.py input.mp4 output-wide.mp4
 
 ## Troubleshooting
 
-- **`ffmpeg not found`**: Restart your terminal after installing `ffmpeg`, or check `ffmpeg -version` works on your `PATH`.
-- **`No module named 'numpy'` (or `'PIL'` / `'yt_dlp'`)**: Re-run `pip install -r requirements.txt` using the same `python` command you use to run the scripts (`python -m pip install -r requirements.txt`).
-- **`warning: no monospace font found`**: Pass a `.ttf` monospace font explicitly with `--font /path/to/font.ttf` (on Linux, installing `fonts-dejavu-core` fixes this).
-- **Pinterest static image pins**: Only video/GIF pins (including carousel video pins) can be converted to MP4; image-only pins will exit with `no video found on this Pinterest pin`.
+- **`ffmpeg not found`**: Close and reopen your terminal after installing `ffmpeg`, then verify `ffmpeg -version` runs without errors.
+- **`No module named 'numpy'` / `'PIL'` / `'yt_dlp'`**: Make sure your `.venv` is activated (or run `python -m pip install -r requirements.txt`).
+- **`warning: no monospace font found`**: Pass a `.ttf` monospace font with `--font /path/to/font.ttf`, or install `fonts-dejavu-core` on Linux.
+- **Pinterest static image pins**: Only video/GIF pins (including carousel video pins) can be rendered to MP4; image-only pins will stop with `no video found on this Pinterest pin`.
