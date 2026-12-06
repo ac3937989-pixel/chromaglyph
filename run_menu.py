@@ -98,11 +98,11 @@ def process(choice, extra=None):
 
     # Ask for resolution / export preset
     print("----------------------------------------")
-    print("Select Resolution / Export:")
-    print("1) Instagram Reels (1080x1920, sharp ~20-35 MB/24s, prevents IG quality drop) [recommended]")
-    print("2) 1080p High Bitrate (1080x1920, larger local archive)")
-    print("3) 1440p (1440x2560)")
-    print("4) 2160p / 4K (2160x3840)")
+    print("Select Resolution / Export (all include Auto Color Grading):")
+    print("1) Instagram Reels (1080x1920, sharp ~20-35 MB/24s, auto-graded) [recommended]")
+    print("2) 1080p High Bitrate (1080x1920, larger local archive, auto-graded)")
+    print("3) 1440p (1440x2560, auto-graded)")
+    print("4) 2160p / 4K (2160x3840, auto-graded)")
     q_map = {
         "1": "reels", "2": "1080p", "3": "1440p", "4": "2160p",
         "reels": "reels", "ig": "reels", "instagram": "reels",

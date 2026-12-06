@@ -102,13 +102,42 @@ def glyphs(font_path=None, cw=CW, ch=CH, font_size=13):
     return g
 
 
-def render(img, W, H, G, tint=None):
+def auto_grade_frame(a):
+    """Apply adaptive auto color grading: gentle white balance, levels, S-curve, and smart vibrance."""
+    ch_mean = a.mean(axis=(0, 1))
+    gray_mean = ch_mean.mean()
+    if gray_mean > 5.0:
+        wb_gain = np.clip(gray_mean / np.maximum(ch_mean, 1.0), 0.85, 1.18)
+        a = a * (0.70 + 0.30 * wb_gain)
+
+    gray = 0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]
+    lo, hi = np.percentile(gray, (2, 98))
+    if hi - lo > 12.0:
+        stretched = np.clip((a - lo) * (242.0 / (hi - lo)) + 6.0, 0, 255)
+        a = 0.65 * np.clip(a, 0, 255) + 0.35 * stretched
+
+    x = np.clip(a / 255.0, 0.0, 1.0)
+    scurve = x * x * (3.0 - 2.0 * x)
+    a = (0.72 * x + 0.28 * scurve) * 255.0
+
+    gray = 0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]
+    mx = a.max(axis=-1)
+    mn = a.min(axis=-1)
+    sat_ratio = (mx - mn) / np.maximum(mx, 1e-5)
+    vib = (1.35 + 0.65 * (1.0 - sat_ratio))[..., None]
+    graded = np.clip(gray[..., None] + (a - gray[..., None]) * vib, 0, 255)
+    return graded
+
+
+def render(img, W, H, G, tint=None, autograde=True):
     """Draw a PIL frame as colored (or tinted terminal) ASCII and return it as a numpy array."""
     _, ch, cw = G.shape
     cols, rows = W // cw, H // ch
     if cols == 0 or rows == 0:
         raise ValueError(f"target size {W}x{H} is smaller than one character cell ({cw}x{ch})")
     a = np.asarray(img.convert("RGB").resize((cols, rows), Image.LANCZOS)).astype(np.float32)
+    if autograde:
+        a = auto_grade_frame(a)
     gray = 0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]
     lum = gray / 255
     idx = np.clip((lum ** 0.8 * (len(CHARS) - 1)).astype(int), 0, len(CHARS) - 1)
@@ -116,6 +145,8 @@ def render(img, W, H, G, tint=None):
     mask = G[idx].transpose(0, 2, 1, 3).reshape(rows * ch, cols * cw)
     if tint is not None:
         cell_rgb = np.clip(gray[..., None] * 1.65, 0, 255) * np.array(tint, np.float32)
+    elif autograde:
+        cell_rgb = np.clip(a * 1.40, 0, 255)
     else:
         sat = np.clip(gray[..., None] + (a - gray[..., None]) * 1.75, 0, 255)
         cell_rgb = np.clip(sat * 1.50, 0, 255)
@@ -125,7 +156,7 @@ def render(img, W, H, G, tint=None):
     return out
 
 
-def compose_tall(src, mode, G, tall_w=TALL_W, tall_h=TALL_H, tint=None):
+def compose_tall(src, mode, G, tall_w=TALL_W, tall_h=TALL_H, tint=None, autograde=True):
     """Render and place ASCII views of src inside the vertical canvas."""
     _, ch, cw = G.shape
     if mode == "blur":
@@ -144,7 +175,7 @@ def compose_tall(src, mode, G, tall_w=TALL_W, tall_h=TALL_H, tint=None):
     fit_scale = min(tall_w / src.width, tall_h / src.height)
     fit_w = max(cw, round(src.width * fit_scale))
     fit_h = max(ch, round(src.height * fit_scale))
-    fg = render(src, fit_w, fit_h, G, tint)
+    fg = render(src, fit_w, fit_h, G, tint, autograde)
     canvas.paste(Image.fromarray(fg), ((tall_w - fit_w) // 2, (tall_h - fit_h) // 2))
     return np.asarray(canvas)
 
@@ -434,7 +465,9 @@ def main():
     ap.add_argument("--quality", choices=list(QUALITY_PRESETS), default="reels")
     ap.add_argument("--detail", choices=list(DETAIL_PRESETS), default="large")
     ap.add_argument("--style", choices=list(STYLE_TINTS), default="color")
+    ap.add_argument("--no-autograde", action="store_true", help="disable auto color grading")
     args = ap.parse_args()
+    autograde = not args.no_autograde
 
     wide_w, wide_h, tall_w, tall_h, q_scale = QUALITY_PRESETS[args.quality]
     base_cw, base_ch, base_fsz = DETAIL_PRESETS[args.detail]
@@ -469,8 +502,9 @@ def main():
         total = probe_frame_count(ffmpeg, src_path, args.fps)
         enc_name, enc_flags = detect_encoder(ffmpeg, W, H, args.quality)
         est_label = f"~{total} frames, " if total else ""
+        grade_tag = ", auto-graded" if autograde else ""
         print(
-            f"Generating ASCII art & encoding ({est_label}{enc_name}, {args.quality}, {args.detail} {cw}x{ch}, {args.style})...",
+            f"Generating ASCII art & encoding ({est_label}{enc_name}, {args.quality}, {args.detail} {cw}x{ch}, {args.style}{grade_tag})...",
             flush=True,
         )
 
@@ -501,8 +535,8 @@ def main():
 
         def render_one(src):
             if args.tall and args.tall_mode != "crop":
-                return compose_tall(src, args.tall_mode, G, tall_w, tall_h, tint)
-            return render(src, W, H, G, tint)
+                return compose_tall(src, args.tall_mode, G, tall_w, tall_h, tint, autograde)
+            return render(src, W, H, G, tint, autograde)
 
         count = 0
 

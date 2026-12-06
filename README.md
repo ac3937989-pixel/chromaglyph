@@ -11,9 +11,10 @@ Turn local videos, GIFs, and web/Pinterest links into high-detail colored ASCII-
   - `blur` — full picture centered over a darkened blurred background
   - `crop` — 9:16 vertical crop with optional `--crop-x` offset
   - Widescreen (`16:9`) default when `--tall` is omitted
+- **Auto Color Grading (enabled on all export options)**: Adaptive white balance, percentile contrast stretch, filmic S-curve, and smart vibrance (protects saturated highlights while lifting muted tones; disable via `--no-autograde` on CLI).
 - **Resolution / Export presets (`--quality`)**:
   - `reels` (`1080x1920`, default — Instagram Reels optimized: `High@L4.1`, `BT.709` color space, AAC 192k, `+faststart`, sharp edges capped ~10–12 Mbps so 24s clips stay ~20–35 MB instead of getting crushed by IG)
-  - `1080p`, `1440p`, `2160p` (4K) — higher bitrate local archives with full `BT.709` color metadata
+  - `1080p`, `1440p`, `2160p` (4K) — higher bitrate local archives with full `BT.709` color metadata and auto color grading
 - **ASCII size presets (`--detail`)** *(scales cleanly with `--quality` so 4K stays bold & sharp instead of shrinking characters)*:
   - `xl` (`14x24` base — giant unmistakable code)
   - `large` (`12x20` base, default — bold coded look with crisp spacing)

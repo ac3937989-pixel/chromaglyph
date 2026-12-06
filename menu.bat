@@ -65,7 +65,7 @@ if not defined vid goto menu
 set "vid=%vid:"=%"
 if not defined vid goto menu
 echo ------------------------------
-echo   Select Resolution / Export
+echo   Select Export (Auto-Graded)
 echo ------------------------------
 echo 1) Instagram Reels (1080p, no IG crush)
 echo 2) 1080p High Bitrate (larger file)
