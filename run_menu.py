@@ -68,23 +68,22 @@ def menu():
         print("=" * 40)
         print("ASCII Video Maker")
         print("=" * 40)
-        print("1) Tall Stack (1080x1920)")
-        print("2) Fit Mode (keep whole picture)")
-        print("3) Blur Mode (blurred background)")
-        print("4) Crop Mode (set pixel offset)")
-        print("5) Custom (enter args)")
-        print("6) Update from GitHub")
+        print("1) Fit Mode (keep whole picture)")
+        print("2) Blur Mode (blurred background)")
+        print("3) Crop Mode (set pixel offset)")
+        print("4) Custom (enter args)")
+        print("5) Update from GitHub")
         print("0) Exit")
         choice = ask("Select option: ")
         if choice == "0":
             break
-        if choice == "6":
+        if choice == "5":
             if update_self():
                 print("Reloading menu...", flush=True)
                 subprocess.call([sys.executable, os.path.abspath(__file__)])
                 sys.exit(0)
             continue
-        if choice not in {"1", "2", "3", "4", "5"}:
+        if choice not in {"1", "2", "3", "4"}:
             print("Invalid choice.")
             continue
         process(choice)
@@ -156,14 +155,14 @@ def process(choice, extra=None):
             break
         print("Invalid choice. Enter 1, 2, 3, 4, or 5.")
 
-    mode_names = {"1": "stack", "2": "fit", "3": "blur", "4": "crop", "5": "custom"}
-    if choice in {"1", "2", "3", "4"}:
+    mode_names = {"1": "fit", "2": "blur", "3": "crop", "4": "custom"}
+    if choice in {"1", "2", "3"}:
         args = ["--tall", "--tall-mode", mode_names[choice], "--quality", q, "--detail", d, "--style", st]
     else:
-        custom_args = extra if extra is not None else ask("Enter custom arguments (e.g., --tall --tall-mode stack): ")
+        custom_args = extra if extra is not None else ask("Enter custom arguments (e.g., --tall --tall-mode fit): ")
         args = ["--quality", q, "--detail", d, "--style", st] + custom_args.split()
 
-    if choice == "4":
+    if choice == "3":
         cropx = ask("Enter crop-x pixel value (empty for default): ")
         if cropx:
             args += ["--crop-x", cropx]

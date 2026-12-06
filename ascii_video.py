@@ -10,11 +10,10 @@ OUTPUT        output .mp4 file path, or a destination folder (auto-names from so
                 crop   cut out a vertical slice (default) - sharp, but the sides are lost
                 fit    keep the whole picture, centered, with plain dark fill above and below
                 blur   keep the whole picture over a blurred, zoomed copy of itself
-                stack  whole picture on top, a zoomed-in view of it below
 --crop-x      left edge (in source pixels) of the vertical crop; default is centered
 --font        path to a monospace .ttf font, if no system monospace is found
 Example:
-  python ascii_video.py goku.mp4 goku-ascii-reel.mp4 --tall --tall-mode stack
+  python ascii_video.py goku.mp4 goku-ascii-reel.mp4 --tall --tall-mode fit
 
 Needs: ffmpeg, and `pip install numpy pillow yt-dlp`.
 """
@@ -129,21 +128,6 @@ def render(img, W, H, G, tint=None):
 def compose_tall(src, mode, G, tall_w=TALL_W, tall_h=TALL_H, tint=None):
     """Render and place ASCII views of src inside the vertical canvas."""
     _, ch, cw = G.shape
-    if mode == "stack":
-        canvas = Image.new("RGB", (tall_w, tall_h), (0, 0, 0))
-        top_h = min(max(ch, round(tall_w * src.height / src.width)), tall_h - ch)
-        if top_h > tall_h * 2 // 3:
-            top_h = tall_h // 2
-        canvas.paste(Image.fromarray(render(src, tall_w, top_h, G, tint)), (0, 0))
-        zoom_h = tall_h - top_h
-        zoom_w = min(src.width, max(1, round(src.height * tall_w / zoom_h)))
-        zoom_src_h = min(src.height, max(1, round(zoom_w * zoom_h / tall_w)))
-        x = (src.width - zoom_w) // 2
-        y = (src.height - zoom_src_h) // 2
-        zoom = src.crop((x, y, x + zoom_w, y + zoom_src_h))
-        canvas.paste(Image.fromarray(render(zoom, tall_w, zoom_h, G, tint)), (0, top_h))
-        return np.asarray(canvas)
-
     if mode == "blur":
         bg_w, bg_h = max(1, tall_w // 4), max(1, tall_h // 4)
         bg_scale = max(bg_w / src.width, bg_h / src.height)
@@ -443,7 +427,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("input"); ap.add_argument("output")
     ap.add_argument("--tall", action="store_true")
-    ap.add_argument("--tall-mode", choices=["crop", "fit", "blur", "stack"], default="crop")
+    ap.add_argument("--tall-mode", choices=["crop", "fit", "blur"], default="crop")
     ap.add_argument("--crop-x", type=int)
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--font", help="path to a monospace .ttf font (optional)")

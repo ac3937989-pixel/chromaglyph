@@ -6,32 +6,25 @@ cls
 echo ==============================
 echo   ASCII Video Maker Menu
 echo ==============================
-echo 1) Tall Stack (1080x1920) - recommended
-echo 2) Fit Mode (keep whole picture)
-echo 3) Blur Mode (blurred background)
-echo 4) Crop Mode (set pixel offset)
-echo 5) Custom (enter args)
-echo 6) Update from GitHub
+echo 1) Fit Mode (keep whole picture)
+echo 2) Blur Mode (blurred background)
+echo 3) Crop Mode (set pixel offset)
+echo 4) Custom (enter args)
+echo 5) Update from GitHub
 echo 0) Exit
 echo ==============================
 set "choice="
 set /p "choice=Select option: "
 
-if "%choice%"=="1" goto tall
-if "%choice%"=="2" goto fit
-if "%choice%"=="3" goto blur
-if "%choice%"=="4" goto crop
-if "%choice%"=="5" goto custom
-if "%choice%"=="6" goto update
+if "%choice%"=="1" goto fit
+if "%choice%"=="2" goto blur
+if "%choice%"=="3" goto crop
+if "%choice%"=="4" goto custom
+if "%choice%"=="5" goto update
 if "%choice%"=="0" goto end
 echo Invalid choice. Try again.
 pause
 goto menu
-
-:tall
-set "suffix=tall"
-set "flags=--tall --tall-mode stack"
-goto run
 
 :fit
 set "suffix=fit"
@@ -56,7 +49,7 @@ goto run
 
 :custom
 set "flags="
-set /p "flags=Enter custom arguments (e.g., --tall --tall-mode stack): "
+set /p "flags=Enter custom arguments (e.g., --tall --tall-mode fit): "
 set "suffix=custom"
 goto run
 

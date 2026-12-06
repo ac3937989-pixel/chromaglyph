@@ -7,7 +7,6 @@ Turn local videos, GIFs, and web/Pinterest links into high-detail colored ASCII-
 - **Local files & URLs**: Convert `.mp4`/`.gif` files or paste web/Pinterest video links (including Pinterest carousel pins via `yt-dlp` + fallback extractor).
 - **Auto-named outputs**: Saves clips into `ASCII Clips/` using the original file name or fetched link title.
 - **Vertical & Widescreen modes**:
-  - `stack` — full picture on top + zoomed center view below (`9:16`)
   - `fit` — full picture centered on black bars
   - `blur` — full picture centered over a darkened blurred background
   - `crop` — 9:16 vertical crop with optional `--crop-x` offset
@@ -197,7 +196,7 @@ You should see `Ready!`.
 python run_menu.py
 ```
 Follow the prompts:
-1. Pick a framing mode (`1` Stack, `2` Fit, `3` Blur, `4` Crop, `5` Custom).
+1. Pick a framing mode (`1` Fit, `2` Blur, `3` Crop, `4` Custom).
 2. Paste a local file path (e.g. `myvideo.mp4`) **or** a video/Pinterest link.
 3. Choose export quality (`1` Instagram Reels [recommended], `2` 1080p High Bitrate, `3` 1440p, `4` 2160p / 4K).
 4. Choose ASCII size (`1` Extra Bold `14x24`, `2` Bold Code `12x20` [recommended], `3` Classic `10x18`, `4` Dense `8x14`, `5` Fine `6x10`).
@@ -216,8 +215,8 @@ Examples:
 # Instagram Reels-ready Vertical Fit mode (1080p, BT.709, Bold 12x20), saved into "ASCII Clips/"
 python ascii_video.py input.mp4 "ASCII Clips" --tall --tall-mode fit --quality reels --detail large
 
-# Matrix Green terminal code style in 4K Stack mode
-python ascii_video.py "https://pin.it/example" "ASCII Clips" --tall --tall-mode stack --quality 2160p --style matrix
+# Matrix Green terminal code style in 4K Blur mode
+python ascii_video.py "https://pin.it/example" "ASCII Clips" --tall --tall-mode blur --quality 2160p --style matrix
 
 # Widescreen 1080p to an explicit output file
 python ascii_video.py input.mp4 output-wide.mp4
