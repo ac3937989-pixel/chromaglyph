@@ -82,14 +82,14 @@ echo ------------------------------
 echo   Select ASCII Size
 echo ------------------------------
 echo 1) Extra Bold (14x24 - giant code)
-echo 2) Bold Code  (12x20 - coded look)
-echo 3) Classic    (10x18 - medium code)
-echo 4) Dense      (8x14  - smaller ASCII)
-echo 5) Fine       (6x10  - high detail)
+echo 2) Bold Code  (10x16 - coded look)
+echo 3) Classic    (9x15  - medium code)
+echo 4) Dense      (7x12  - sharp detailed ASCII)
+echo 5) Fine       (5x9   - ultra-high detail)
 echo ------------------------------
-set "det=2"
-set /p "det=Select option (1-5, default 2): "
-set "detail=large"
+set "det=4"
+set /p "det=Select option (1-5, default 4): "
+set "detail=high"
 if "%det%"=="1" set "detail=xl"
 if "%det%"=="3" set "detail=normal"
 if "%det%"=="4" set "detail=high"

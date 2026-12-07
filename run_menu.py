@@ -119,10 +119,10 @@ def process(choice, extra=None):
     print("----------------------------------------")
     print("Select ASCII Size (coded look vs detail):")
     print("1) Extra Bold (14x24 - giant unmistakable code)")
-    print("2) Bold Code  (12x20 - crisp coded look + spacing) [recommended]")
-    print("3) Classic    (10x18 - medium-large coded letters)")
-    print("4) Dense      (8x14  - smaller ASCII letters)")
-    print("5) Fine       (6x10  - high detail, small letters)")
+    print("2) Bold Code  (10x16 - crisp coded look + spacing)")
+    print("3) Classic    (9x15  - medium-large coded letters)")
+    print("4) Dense      (7x12  - sharp, detailed ASCII) [recommended]")
+    print("5) Fine       (5x9   - ultra-high detail, tiny letters)")
     d_map = {
         "1": "xl", "2": "large", "3": "normal", "4": "high", "5": "fine",
         "xl": "xl", "large": "large", "bold": "large",
@@ -130,7 +130,7 @@ def process(choice, extra=None):
         "high": "high", "dense": "high", "fine": "fine",
     }
     while True:
-        d_choice = (ask("Select option (1-5, default 2): ") or "2").lower()
+        d_choice = (ask("Select option (1-5, default 4): ") or "4").lower()
         if d_choice in d_map:
             d = d_map[d_choice]
             break

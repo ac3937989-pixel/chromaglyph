@@ -35,10 +35,10 @@ QUALITY_PRESETS = {
 }
 DETAIL_PRESETS = {
     "xl": (14, 24, 20),
-    "large": (12, 20, 17),
-    "normal": (10, 18, 15),
-    "high": (8, 14, 13),
-    "fine": (6, 10, 10),
+    "large": (10, 16, 15),
+    "normal": (9, 15, 13),
+    "high": (7, 12, 11),
+    "fine": (5, 9, 9),
 }
 STYLE_TINTS = {
     "color": None,
@@ -137,11 +137,11 @@ def dream_glow(frame, pulse=0.0):
     """Add soft cinematic Pro-Mist halation bloom around bright ASCII glyphs."""
     h, w, _ = frame.shape
     bw, bh = max(1, w // 6), max(1, h // 6)
-    gain = 0.92 + 0.38 * pulse
+    gain = 0.68 + 0.34 * pulse
     lut = [max(0, min(255, int((v - 40) * gain))) for v in range(256)] * 3
     base_im = Image.fromarray(frame)
     hi = base_im.resize((bw, bh), Image.BILINEAR).point(lut)
-    glow = hi.filter(ImageFilter.GaussianBlur(5.5)).resize((w, h), Image.BILINEAR)
+    glow = hi.filter(ImageFilter.GaussianBlur(3.5)).resize((w, h), Image.BILINEAR)
     return np.asarray(ImageChops.screen(base_im, glow))
 
 
@@ -188,7 +188,7 @@ def render(img, W, H, G, tint=None, autograde=True, t=None, pulse=0.0):
     gx = np.abs(np.diff(gray, axis=1, prepend=gray[:, :1]))
     gy = np.abs(np.diff(gray, axis=0, prepend=gray[:1, :]))
     edge = np.clip((gx + gy) / 140.0, 0.0, 1.0)
-    lum_sharp = np.clip(lum + edge * 0.18 * (0.25 + 0.75 * lum), 0.0, 1.0)
+    lum_sharp = np.clip(lum + edge * 0.26 * (0.25 + 0.75 * lum), 0.0, 1.0)
 
     idx = np.clip((lum_sharp ** 0.8 * (len(CHARS) - 1)).astype(int), 0, len(CHARS) - 1)
     idx[gray < 14] = 0  # keep near-blacks pure #000000 to prevent dusty compression haze
@@ -536,7 +536,7 @@ def main():
     ap.add_argument("--no-smooth", action="store_true", help="disable motion interpolation for 60/120fps")
     ap.add_argument("--font", help="path to a monospace .ttf font (optional)")
     ap.add_argument("--quality", choices=list(QUALITY_PRESETS), default="reels")
-    ap.add_argument("--detail", choices=list(DETAIL_PRESETS), default="large")
+    ap.add_argument("--detail", choices=list(DETAIL_PRESETS), default="high")
     ap.add_argument("--style", choices=list(STYLE_TINTS), default="color")
     ap.add_argument("--no-autograde", action="store_true", help="disable auto color grading")
     ap.add_argument("--no-glow", action="store_true", help="disable dream glow & glossy shine animation")
