@@ -114,9 +114,21 @@ if "%sty%"=="4" set "style=amber"
 if "%sty%"=="5" set "style=mono"
 if "%sty%"=="6" set "style=teal_orange"
 if "%sty%"=="7" set "style=ice_violet"
+echo ------------------------------
+echo   Select Smoothness (FPS)
+echo ------------------------------
+echo 1) 30 fps   (Standard Reels)
+echo 2) 60 fps   (Smooth 60fps, interpolated)
+echo 3) 120 fps  (Ultra-Smooth 120fps, interpolated)
+echo ------------------------------
+set "fpsc=1"
+set /p "fpsc=Select option (1-3, default 1): "
+set "fps=30"
+if "%fpsc%"=="2" set "fps=60"
+if "%fpsc%"=="3" set "fps=120"
 set "outdir=%~dp0ASCII Clips"
 if not exist "%outdir%" mkdir "%outdir%"
-python "%~dp0ascii_video.py" "%vid%" "%outdir%" --quality %qual% --detail %detail% --style %style% %flags%
+python "%~dp0ascii_video.py" "%vid%" "%outdir%" --quality %qual% --detail %detail% --style %style% --fps %fps% %flags%
 if errorlevel 1 (
     echo Failed to process "%vid%".
 )

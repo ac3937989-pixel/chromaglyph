@@ -533,6 +533,7 @@ def main():
     ap.add_argument("--tall-mode", choices=["crop", "fit", "blur"], default="crop")
     ap.add_argument("--crop-x", type=int)
     ap.add_argument("--fps", type=int, default=30)
+    ap.add_argument("--no-smooth", action="store_true", help="disable motion interpolation for 60/120fps")
     ap.add_argument("--font", help="path to a monospace .ttf font (optional)")
     ap.add_argument("--quality", choices=list(QUALITY_PRESETS), default="reels")
     ap.add_argument("--detail", choices=list(DETAIL_PRESETS), default="large")
@@ -554,15 +555,25 @@ def main():
     if not is_url and not os.path.exists(args.input):
         raise FileNotFoundError(f"input file not found: {args.input}")
 
-    vf = f"fps={args.fps}"
     if args.tall and args.tall_mode == "crop":
         W, H = tall_w, tall_h
         x = "(iw-ih*9/16)/2" if args.crop_x is None else str(args.crop_x)
-        vf += f",crop=ih*9/16:ih:{x}:0"
+        crop_f = f"crop=ih*9/16:ih:{x}:0,"
     elif args.tall:
         W, H = tall_w, tall_h
+        crop_f = ""
     else:
         W, H = wide_w, wide_h
+        crop_f = ""
+
+    if args.fps >= 60 and not args.no_smooth:
+        # Downscale before minterpolate so 60/120fps optical-flow motion interpolation is fast
+        vf = (
+            f"{crop_f}scale='min(360,iw)':-2:flags=bilinear,"
+            f"minterpolate=fps={args.fps}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1"
+        )
+    else:
+        vf = f"{crop_f}fps={args.fps}".rstrip(",")
 
     tmp = tempfile.mkdtemp()
     try:

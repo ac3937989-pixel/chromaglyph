@@ -159,12 +159,26 @@ def process(choice, extra=None):
             break
         print("Invalid choice. Enter a number from 1 to 7.")
 
+    # Ask for FPS / smoothness
+    print("----------------------------------------")
+    print("Select Smoothness (FPS):")
+    print("1) 30 fps   (Standard Reels) [recommended for IG]")
+    print("2) 60 fps   (Smooth 60fps, motion-interpolated)")
+    print("3) 120 fps  (Ultra-Smooth 120fps, motion-interpolated)")
+    f_map = {"1": "30", "2": "60", "3": "120", "30": "30", "60": "60", "120": "120"}
+    while True:
+        f_choice = (ask("Select option (1-3, default 1): ") or "1").lower()
+        if f_choice in f_map:
+            fps = f_map[f_choice]
+            break
+        print("Invalid choice. Enter 1, 2, or 3.")
+
     mode_names = {"1": "fit", "2": "blur", "3": "crop", "4": "custom"}
     if choice in {"1", "2", "3"}:
-        args = ["--tall", "--tall-mode", mode_names[choice], "--quality", q, "--detail", d, "--style", st]
+        args = ["--tall", "--tall-mode", mode_names[choice], "--quality", q, "--detail", d, "--style", st, "--fps", fps]
     else:
         custom_args = extra if extra is not None else ask("Enter custom arguments (e.g., --tall --tall-mode fit): ")
-        args = ["--quality", q, "--detail", d, "--style", st] + custom_args.split()
+        args = ["--quality", q, "--detail", d, "--style", st, "--fps", fps] + custom_args.split()
 
     if choice == "3":
         cropx = ask("Enter crop-x pixel value (empty for default): ")
